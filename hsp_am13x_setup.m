@@ -1,5 +1,4 @@
 function hsp_am13x_setup
-
 % Function to install AM13x Target, peripheral device driver blocks and
 % toolchain
 
@@ -49,33 +48,36 @@ detectedPaths = struct();
 if useDefaults
     fprintf('Scanning system for installed tools...\n');
     try
-        detector = am13x.setup.detectEmbeddedTools();
-        detector.detect();
-        results = detector.getResults();
+        detected = am13x.setup.getEmbeddedTools().run();
 
-        % Extract first detected path for each tool (if available)
-        if ~isempty(results.ccs)
-            detectedPaths.ccs = results.ccs(1).location;
+        % Extract detected paths for each tool (if available)
+        if isfield(detected, 'ccs') && ~isempty(detected.ccs)
+            detectedPaths.ccs = detected.ccs;
             fprintf('  Found CCS: %s\n', detectedPaths.ccs);
         end
 
-        if ~isempty(results.tiClang)
-            detectedPaths.tiClang = results.tiClang(1).location;
+        if isfield(detected, 'tiClang') && ~isempty(detected.tiClang)
+            detectedPaths.tiClang = detected.tiClang;
             fprintf('  Found TI ARM CLANG: %s\n', detectedPaths.tiClang);
         end
 
-        if ~isempty(results.iar)
-            detectedPaths.iar = results.iar(1).location;
+        if isfield(detected, 'iar') && ~isempty(detected.iar)
+            detectedPaths.iar = detected.iar;
             fprintf('  Found IAR: %s\n', detectedPaths.iar);
         end
 
-        if ~isempty(results.am13x)
-            detectedPaths.am13x = results.am13x(1).location;
+        if isfield(detected, 'gcc') && ~isempty(detected.gcc)
+            detectedPaths.gcc = detected.gcc;
+            fprintf('  Found GCC: %s\n', detectedPaths.gcc);
+        end
+
+        if isfield(detected, 'am13sdk') && ~isempty(detected.am13sdk)
+            detectedPaths.am13x = detected.am13sdk;
             fprintf('  Found AM13x SDK: %s\n', detectedPaths.am13x);
         end
 
-        if ~isempty(results.sysconfig)
-            detectedPaths.sysconfig = results.sysconfig(1).location;
+        if isfield(detected, 'sysconfig') && ~isempty(detected.sysconfig)
+            detectedPaths.sysconfig = detected.sysconfig;
             fprintf('  Found SysConfig: %s\n', detectedPaths.sysconfig);
         end
 
@@ -95,7 +97,7 @@ if useDefaults || isempty(config.ccs_install_path) || config.ccs_install_path ==
     if isfield(detectedPaths, 'ccs')
         defaultCCS = detectedPaths.ccs;
     else
-        defaultCCS = 'C:\ti\ccs2050';
+        defaultCCS = 'C:\ti\ccs2100';
     end
 else
     defaultCCS = config.ccs_install_path;
@@ -105,10 +107,20 @@ if useDefaults || isempty(config.ti_arm_clang_path) || config.ti_arm_clang_path 
     if isfield(detectedPaths, 'tiClang')
         defaultClang = detectedPaths.tiClang;
     else
-        defaultClang = 'C:\ti\ccs2050\ccs\tools\compiler\ti-cgt-armllvm_4.0.4.LTS';
+        defaultClang = 'C:\ti\ccs2100\ccs\tools\compiler\ti-cgt-armllvm_5.1.1.LTS';
     end
 else
     defaultClang = config.ti_arm_clang_path;
+end
+
+if useDefaults || isempty(config.gcc_arm_path) || config.gcc_arm_path == ""
+    if isfield(detectedPaths, 'gcc')
+        defaultGCCRoot = detectedPaths.gcc;
+    else
+        defaultGCCRoot = 'C:\arm-gnu-toolchain-15.2.rel1-mingw-w64-x86_64-arm-none-eabi';
+    end
+else
+    defaultGCCRoot = config.gcc_arm_path;
 end
 
 if useDefaults || isempty(config.iar_root_path) || config.iar_root_path == ""
@@ -125,7 +137,7 @@ if useDefaults || isempty(config.mcusdk_install_path) || config.mcusdk_install_p
     if isfield(detectedPaths, 'am13x')
         defaultSDK = detectedPaths.am13x;
     else
-        defaultSDK = 'C:\ti\am13e230x_sdk_26_00_00_06';
+        defaultSDK = 'C:\ti\am13e230x_sdk_26_01_00_00';
     end
 else
     defaultSDK = config.mcusdk_install_path;
@@ -135,23 +147,25 @@ if useDefaults || isempty(config.syscfg_install_path) || config.syscfg_install_p
     if isfield(detectedPaths, 'sysconfig')
         defaultSyscfg = detectedPaths.sysconfig;
     else
-        defaultSyscfg = 'C:\ti\sysconfig_1.27.0';
+        defaultSyscfg = 'C:\ti\sysconfig_1.28.0';
     end
 else
     defaultSyscfg = config.syscfg_install_path;
 end
 
 % Get tool paths and save as mat file inside target folder
-prompt =   {'Enter CCS installated path (e.g. C:\ti\ccs2050):',...
-    'Enter TI ARM CLANG compiler installated path (e.g. C:\ti\ccs2050\ccs\tools\compiler\ti-cgt-armllvm_4.0.4.LTS):',...
+prompt =   {'Enter CCS installated path (e.g. C:\ti\ccs2100):',...
+    'Enter TI ARM CLANG compiler installated path (e.g. C:\ti\ccs2100\ccs\tools\compiler\ti-cgt-armllvm_5.1.1.LTS):',...
+    'Enter ARM GNU Compiler Collection (GCC) installated path (e.g. C:\arm-gnu-toolchain-15.2.rel1-mingw-w64-x86_64-arm-none-eabi):',...
     'Enter IAR Embedded Workbench root path (e.g. C:\iar\ewarm-9.70.1):',...
-    'Enter AM13E230x MCUSDK installated path (e.g. C:\ti\am13e230x_sdk_26_00_00_06):',...
-    'Enter SysConfig installated path (e.g. C:\ti\sysconfig_1.27.0):',...
+    'Enter AM13E230x MCUSDK installated path (e.g. C:\ti\am13e230x_sdk_26_01_00_00):',...
+    'Enter SysConfig installated path (e.g. C:\ti\sysconfig_1.28.0):',...
     ' '};
 dlgtitle = 'Setup AM13x HSP';
-fieldsize = [1 100; 1 100; 1 100; 1 100; 1 100; 5 100];
+fieldsize = [1 100; 1 100; 1 100; 1 100; 1 100; 1 100; 6 100];
 definput = {defaultCCS, ...
     defaultClang, ...
+    defaultGCCRoot, ...
     defaultIARRoot, ...
     defaultSDK,...
     defaultSyscfg,...
@@ -167,11 +181,13 @@ else
     try
         hsp_am13x_setup_cli('CCSPath', tool_install_path{1}, ...
             'TIARMClangPath', tool_install_path{2}, ...
-            'IARRootPath', tool_install_path{3}, ...
-            'MCUSDKPath', tool_install_path{4}, ...
-            'SysConfigPath', tool_install_path{5});
+            'GCCARMPath', tool_install_path{3}, ...
+            'IARRootPath', tool_install_path{4}, ...
+            'MCUSDKPath', tool_install_path{5}, ...
+            'SysConfigPath', tool_install_path{6});
     catch ME
         error('Setup failed: %s\n you need to re run the hsp_am13x_setup.m or hsp_am13x_setup_cli.m again to use the HSP\n', ME.message);
     end
 end
+
 end

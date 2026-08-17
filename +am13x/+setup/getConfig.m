@@ -10,6 +10,7 @@ function config = getConfig()
 %       config - Structure containing configuration paths:
 %                .ccs_install_path (may be empty string if not configured)
 %                .ti_arm_clang_path (may be empty string if not configured)
+%                 .gcc_arm_path (may be empty string if not configured)
 %                .iar_root_path (may be empty string if not configured)
 %                .mcusdk_install_path
 %                .syscfg_install_path
@@ -106,6 +107,13 @@ try
         config.iar_arm_path = fullfile(config.iar_root_path, 'arm');
     else
         config.iar_arm_path = "";
+    end
+
+    % GCC ARM path (optional)
+    if isfield(jsonData.paths, 'gcc_arm_path')
+        config.gcc_arm_path = jsonData.paths.gcc_arm_path;
+    else
+        config.gcc_arm_path = "";
     end
 
     % MCU SDK path (required)

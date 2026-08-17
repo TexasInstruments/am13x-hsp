@@ -13,6 +13,7 @@ function hsp_am13x_setup_cli(options)
 %   Parameters (all optional):
 %       CCSPath         - Path to Code Composer Studio installation
 %       TIARMClangPath  - Path to TI ARM CLANG compiler
+%       GCCARMPath      - Path to GCC ARM compiler
 %       IARRootPath     - Path to IAR Embedded Workbench root directory
 %                         (the ARM toolchain path is derived automatically as <IARRootPath>/arm)
 %       MCUSDKPath      - Path to AM13E230x MCU SDK installation
@@ -26,11 +27,12 @@ function hsp_am13x_setup_cli(options)
 %       hsp_am13x_setup_cli(MCUSDKPath='C:/ti/new_sdk')
 %
 %       % Override multiple paths
-%       hsp_am13x_setup_cli(CCSPath='C:/ti/ccs2050', MCUSDKPath='C:/ti/mcu_sdk')
+%       hsp_am13x_setup_cli(CCSPath='C:/ti/ccs2100', MCUSDKPath='C:/ti/mcu_sdk')
 %
 %       % Override all paths
-%       hsp_am13x_setup_cli(CCSPath='C:/ti/ccs2050', ...
+%       hsp_am13x_setup_cli(CCSPath='C:/ti/ccs2100', ...
 %                           TIARMClangPath='C:/ti/compiler', ...
+%                           GCCARMPath ='C:/arm-gnu-toolchain-15.2.rel1-mingw-w64-x86_64-arm-none-eabi', ...
 %                           IARRootPath='C:/iar/ewarm-9.70.1', ...
 %                           MCUSDKPath='C:/ti/sdk', ...
 %                           SysConfigPath='C:/ti/syscfg')
@@ -70,6 +72,7 @@ function hsp_am13x_setup_cli(options)
 arguments
     options.CCSPath (1,1) string = ""
     options.TIARMClangPath (1,1) string = ""
+    options.GCCARMPath (1,1) string = ""
     options.IARRootPath (1,1) string = ""
     options.MCUSDKPath (1,1) string = ""
     options.SysConfigPath (1,1) string = ""
@@ -128,6 +131,14 @@ else
     iarRootPath = "";
 end
 
+if options.GCCARMPath ~= ""
+    gccArmPath = char(options.GCCARMPath);
+elseif isfield(config, 'gcc_arm_path')
+    gccArmPath = config.gcc_arm_path;
+else
+    gccArmPath = "";
+end
+
 if options.MCUSDKPath ~= ""
     mcusdkPath = char(options.MCUSDKPath);
 elseif isfield(config, 'mcusdk_install_path')
@@ -145,10 +156,11 @@ else
 end
 
 % Check if all necessary paths are provided
-ccsPathProvided = (ccsPath ~= "");
+ccsPathProvided        = (ccsPath ~= "");
 tiArmClangPathProvided = (tiArmClangPath ~= "");
-iarRootPathProvided = (iarRootPath ~= "");
-atleastOneToolchainPathsProvided = tiArmClangPathProvided || iarRootPathProvided;
+iarRootPathProvided    = (iarRootPath ~= "");
+gccArmPathProvided     = (gccArmPath ~= "");
+atleastOneToolchainPathsProvided = tiArmClangPathProvided || iarRootPathProvided || gccArmPathProvided;
 
 if ~atleastOneToolchainPathsProvided
     error('At least one toolchain related paths not available. \nPlease run hsp_am13x_setup first to create the configuration\n Or provide all required paths as arguments in hsp_am13x_setup_cli');
@@ -156,7 +168,7 @@ end
 
 % Validate that the paths exist and get updated boolean flags
 try
-    [ccsPathProvided, tiArmClangPathProvided, iarRootPathProvided] = am13x.setup.validatePaths(ccsPath, tiArmClangPath, iarRootPath, mcusdkPath, syscfgPath, ccsPathProvided, tiArmClangPathProvided, iarRootPathProvided);
+    [ccsPathProvided, tiArmClangPathProvided, iarRootPathProvided, gccArmPathProvided] = am13x.setup.validatePaths(ccsPath, tiArmClangPath, iarRootPath, gccArmPath, mcusdkPath, syscfgPath, ccsPathProvided, tiArmClangPathProvided, iarRootPathProvided, gccArmPathProvided);
 catch ME
     error(ME.identifier, 'Setup failed due to invalid paths provided: %s', ME.message);
 end
@@ -174,9 +186,13 @@ if ~iarRootPathProvided
     iarRootPath = "";
 end
 
+if ~gccArmPathProvided
+    gccArmPath = "";
+end
+
 % Save the paths to configuration file for future use
 try
-    am13x.setup.setConfig(ccsPath, tiArmClangPath, iarRootPath, mcusdkPath, syscfgPath);
+    am13x.setup.setConfig(ccsPath, tiArmClangPath, iarRootPath, gccArmPath, mcusdkPath, syscfgPath);
 catch ME
     warning(ME.identifier, 'Could not save configuration: %s', ME.message);
 end
@@ -227,14 +243,24 @@ if iarRootPathProvided
     save(fullfile(tgtDir, 'toolchain', 'am13x', '+matlabshared', '+toolchain', '+iar_arm', 'tool_install_paths_iar.mat'), "tool_install_path_iar");
 end
 
-% Setup CCS and IAR environment variables using helper function
-if tiArmClangPathProvided && iarRootPathProvided
-    setupEnvironmentVariables(tgtDir, tool_install_path, tool_install_path_iar, tiArmClangPathProvided, iarRootPathProvided, mcusdkPath, syscfgPath);
-elseif tiArmClangPathProvided
-    setupEnvironmentVariables(tgtDir, tool_install_path, [], tiArmClangPathProvided, iarRootPathProvided, mcusdkPath, syscfgPath);
-elseif iarRootPathProvided
-    setupEnvironmentVariables(tgtDir, [], tool_install_path_iar, tiArmClangPathProvided, iarRootPathProvided, mcusdkPath, syscfgPath);
+if gccArmPathProvided
+    tool_install_path_gcc = {
+        gccArmPath;
+        mcusdkPath;
+        syscfgPath
+        };
+
+    fprintf('  GCC ARM:         %s\n', tool_install_path_gcc{1});
+
+    % Save tool paths as .mat file
+    save(fullfile(tgtDir, 'toolchain', 'am13x', '+matlabshared', '+toolchain', '+gcc_arm', 'tool_install_paths_gcc.mat'), "tool_install_path_gcc");
 end
+
+% Setup environment variables
+if tiArmClangPathProvided,  tiPaths  = tool_install_path;     else, tiPaths  = []; end
+if iarRootPathProvided,     iarPaths = tool_install_path_iar; else, iarPaths = []; end
+if gccArmPathProvided,      gccPaths = tool_install_path_gcc; else, gccPaths = []; end
+setupEnvironmentVariables(tgtDir, tiPaths, iarPaths, gccPaths, tiArmClangPathProvided, iarRootPathProvided, gccArmPathProvided, mcusdkPath, syscfgPath);
 
 %Save the paths added to the MATLAB environment
 savepath;
@@ -246,13 +272,11 @@ warning('on', 'RTW:targetRegistry:errEvalrtwTargetInfo');
 
 
 fprintf('\nActive toolchains: ');
-if tiArmClangPathProvided && iarRootPathProvided
-    fprintf('TI ARM CLANG, IAR\n');
-elseif tiArmClangPathProvided
-    fprintf('TI ARM CLANG only\n');
-else
-    fprintf('IAR only\n');
-end
+activeToolchains = {};
+if tiArmClangPathProvided, activeToolchains{end+1} = 'TI ARM CLANG'; end
+if iarRootPathProvided,    activeToolchains{end+1} = 'IAR';           end
+if gccArmPathProvided,     activeToolchains{end+1} = 'GCC ARM';       end
+fprintf('%s\n', strjoin(activeToolchains, ', '));
 
 fprintf('\nSetup complete! To get started, explore the example models in the /examples/ folder.\n');
 
@@ -270,7 +294,6 @@ addpath(genpath(fullfile(tgtDir, 'examples')));
 addpath(genpath(fullfile(tgtDir, 'toolchain')));
 addpath(genpath(fullfile(tgtDir, 'doc')));
 addpath(fullfile(tgtDir, 'code_replacement'));
-disp('Installed TI ARM CLANG and IAR ARM toolchains!');
 
 setpref('AM13xPILpref','COMport', 'COM1');
 setpref('AM13xPILpref','Baud', '115200');
@@ -281,7 +304,7 @@ setpref('MultiCore', 'Core', 'Core0');
 end
 
 %% Helper function to setup environment variables
-function setupEnvironmentVariables(tgtDir, tool_install_path, tool_install_path_iar, tiArmClangPathProvided, iarRootPathProvided, mcusdkPath, syscfgPath)
+function setupEnvironmentVariables(tgtDir, tool_install_path, tool_install_path_iar, tool_install_path_gcc, tiArmClangPathProvided, iarRootPathProvided, gccArmPathProvided, mcusdkPath, syscfgPath)
 disp('Setting up environment variables...');
 
 % Normalize path helper: ensure char type and forward slashes
@@ -351,6 +374,17 @@ if iarRootPathProvided
         };
     envVars = [envVars; iarVars];
     disp('  - IAR environment variables configured');
+end
+
+% Add GCC ARM environment variables if provided
+if gccArmPathProvided
+    gccArmInstallDir = normalize(tool_install_path_gcc{1});
+
+    gccVars = {
+        'GCCARMINSTALLDIR', gccArmInstallDir;
+        };
+    envVars = [envVars; gccVars];
+    disp('  - GCC ARM environment variables configured');
 end
 
 % Apply all variables to the current MATLAB session

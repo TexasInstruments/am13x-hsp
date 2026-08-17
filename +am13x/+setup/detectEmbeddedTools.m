@@ -5,6 +5,7 @@ classdef detectEmbeddedTools < handle
     %     - Code Composer Studio (CCS)  - reads TI registry key directly
     %     - TI Clang compiler           - found inside CCS install folder
     %     - AM13x SDK                   - scanned from filesystem
+    %     - SysConfig                   - reads TI registry + scanned from filesystem
     %     - IAR Embedded Workbench      - reads Uninstall registry
     %
     %   Usage:
@@ -17,6 +18,7 @@ classdef detectEmbeddedTools < handle
     %     .ccs      - struct array  (toolName, version, location)
     %     .tiClang  - struct array  (toolName, version, location)
     %     .am13x    - struct array  (toolName, version, location)
+    %     .sysconfig - struct array  (toolName, version, location)
     %     .iar      - struct array  (toolName, version, location)
     %
 
@@ -58,13 +60,8 @@ classdef detectEmbeddedTools < handle
     properties (Constant, Access = private)
 
         % ---- CCS: dedicated TI registry parent key --------------------------
-        % Each CCS install writes:  Location, Version, Language
         CCS_REGISTRY_PARENT  = 'SOFTWARE\Texas Instruments'
         CCS_REGISTRY_HIVE    = 'HKEY_LOCAL_MACHINE'
-
-        % Supported CCS version  (major.minor as numbers for comparison)
-        CCS_SUPPORTED_MAJOR  = 20
-        CCS_SUPPORTED_MINOR  = 5
 
         % ---- Uninstall registry (for IAR) -----------------------------------
         REGISTRY_HIVES = {'HKEY_LOCAL_MACHINE', 'HKEY_CURRENT_USER'}
@@ -77,22 +74,19 @@ classdef detectEmbeddedTools < handle
         PATTERN_IAR = 'IAR Embedded Workbench|IAR Systems'
 
         % ---- TI Clang: sub-folder inside CCS install ------------------------
-        % Relative path from CCS Location to compiler folder
         TICLANG_REL_PATH     = fullfile('ccs', 'tools', 'compiler')
         TICLANG_DIR_PREFIX   = 'ti-cgt-armllvm'
 
         % ---- AM13x SDK: filesystem scan root --------------------------------
         AM13X_SCAN_ROOTS     = {'C:\ti', 'D:\ti', 'C:\Texas Instruments'}
         AM13X_DIR_PREFIX     = 'am13'
-        AM13X_MIN_VERSION    = '26_00_00_06'   % minimum required SDK version
+
+        % ---- GCC ARM: filesystem scan roots (zip extract, no registry) -----
+        GCC_SCAN_ROOTS       = {'C:\', 'D:\', 'C:\tools', 'D:\tools'}
+        GCC_DIR_PREFIX       = 'arm-gnu-toolchain'
 
         % ---- SysConfig: mixed registry + filesystem -------------------------
-        % The TI registry key 'TI System Configuration Tool' may only reflect
-        % the first installed version.  Newer versions installed without a
-        % registry update are detected by scanning the same filesystem roots.
-        % Only versions >= SYSCONFIG_MIN_VERSION are accepted.
         SYSCONFIG_DIR_PREFIX  = 'sysconfig_'
-        SYSCONFIG_MIN_VERSION = '1.27.0'
 
         % Keywords for diagnose() scan
         DIAGNOSE_KEYWORDS    = {'CCS', 'Composer', 'Theia', 'IAR', ...
@@ -108,6 +102,7 @@ classdef detectEmbeddedTools < handle
         am13xResults      (1,:) struct
         sysconfigResults  (1,:) struct
         iarResults        (1,:) struct
+        gccResults        (1,:) struct
     end
 
     % =========================================================================
@@ -123,28 +118,30 @@ classdef detectEmbeddedTools < handle
             obj.am13xResults     = empty;
             obj.sysconfigResults = empty;
             obj.iarResults       = empty;
+            obj.gccResults       = empty;
         end
 
         % -----------------------------------------------------------------
-        function detect(obj)
-            % DETECT  Populates all tool results.
-            %   Call once before getResults() or printSummary().
+        function results = detect(obj)
             obj.assertWindows();
             obj.detectCCS();
             obj.detectTIClang();
             obj.detectAM13xSDK();
             obj.detectSysConfig();
             obj.detectIAR();
+            obj.detectGCCArm();
+            results = obj.getResults();
         end
 
         % -----------------------------------------------------------------
         function results = getResults(obj)
-            % GETRESULTS  Returns struct with .ccs / .tiClang / .am13x / .iar
+            % GETRESULTS  Returns struct with .ccs / .tiClang / .am13x / .iar / .gcc
             results.ccs       = obj.ccsResults;
             results.tiClang   = obj.tiClangResults;
             results.am13x     = obj.am13xResults;
             results.sysconfig = obj.sysconfigResults;
             results.iar       = obj.iarResults;
+            results.gcc       = obj.gccResults;
         end
 
         % -----------------------------------------------------------------
@@ -155,6 +152,7 @@ classdef detectEmbeddedTools < handle
             obj.printSection('AM13x SDK',              obj.am13xResults);
             obj.printSection('SysConfig',              obj.sysconfigResults);
             obj.printSection('IAR Embedded Workbench', obj.iarResults);
+            obj.printSection('GCC ARM Toolchain',      obj.gccResults);
             fprintf('=====================================================\n\n');
         end
 
@@ -223,33 +221,20 @@ classdef detectEmbeddedTools < handle
 
         % -----------------------------------------------------------------
         function detectCCS(obj)
-            % Reads HKLM\SOFTWARE\Texas Instruments\CCS <ver> keys.
-            % Each key has: Location (REG_SZ), Version (REG_SZ).
-            %
-            % Rule: only accept version == CCS_SUPPORTED_MAJOR.CCS_SUPPORTED_MINOR
-            %       If multiple exist at that version, keep only one (first found).
-            %       Ignore lower versions; warn but skip higher versions.
-
             kids = obj.safeQueryChildNames( ...
                 obj.CCS_REGISTRY_HIVE, obj.CCS_REGISTRY_PARENT);
 
             for i = 1 : numel(kids)
                 keyName = kids{i};
-                % Only process keys that start with 'CCS'
                 if ~strncmpi(keyName, 'CCS', 3)
                     continue
                 end
 
-                subKey  = [obj.CCS_REGISTRY_PARENT '\' keyName];
-                version = obj.safeQueryValue( ...
-                    obj.CCS_REGISTRY_HIVE, subKey, 'Version');
-                location = obj.safeQueryValue( ...
-                    obj.CCS_REGISTRY_HIVE, subKey, 'Location');
+                subKey   = [obj.CCS_REGISTRY_PARENT '\' keyName];
+                version  = obj.safeQueryValue(obj.CCS_REGISTRY_HIVE, subKey, 'Version');
+                location = obj.safeQueryValue(obj.CCS_REGISTRY_HIVE, subKey, 'Location');
 
-                if isempty(version) || isempty(location)
-                    continue
-                end
-                if ~obj.validDir(location)
+                if isempty(version) || isempty(location) || ~obj.validDir(location)
                     continue
                 end
 
@@ -258,22 +243,8 @@ classdef detectEmbeddedTools < handle
                     continue
                 end
 
-                supported = obj.CCS_SUPPORTED_MAJOR;
-                suppMinor = obj.CCS_SUPPORTED_MINOR;
-
-                if major == supported && minor == suppMinor
-                    % Exact supported version - accept (only first occurrence)
-                    if isempty(obj.ccsResults)
-                        label = sprintf('Code Composer Studio %d.%d', major, minor);
-                        obj.ccsResults(end+1) = obj.makeEntry(label, version, location);
-                    end
-                elseif major > supported || (major == supported && minor > suppMinor)
-                    % Higher than supported - skip
-                    fprintf(['[detectEmbeddedTools] CCS %s found but only ' ...
-                        '%d.%d is supported. Skipping.\n'], ...
-                        version, supported, suppMinor);
-                end
-                % Lower versions are silently ignored
+                label = sprintf('Code Composer Studio %d.%d', major, minor);
+                obj.ccsResults(end+1) = obj.makeEntry(label, version, location);
             end
         end
 
@@ -311,14 +282,6 @@ classdef detectEmbeddedTools < handle
 
         % -----------------------------------------------------------------
         function detectAM13xSDK(obj)
-            % AM13x SDK is not registered in the Windows registry.
-            % It is installed directly under a known root (e.g. C:\ti) as
-            % a folder matching the prefix 'am13'.
-            % Folder name pattern: am13e230x_sdk_<ver>  or similar.
-            %
-            % Only SDKs >= AM13X_MIN_VERSION are accepted.
-            % If multiple valid versions are found, the latest is placed first.
-
             for r = 1 : numel(obj.AM13X_SCAN_ROOTS)
                 root = obj.AM13X_SCAN_ROOTS{r};
                 if exist(root, 'dir') ~= 7
@@ -331,105 +294,46 @@ classdef detectEmbeddedTools < handle
                         continue
                     end
                     name = entries(i).name;
-                    if strncmpi(name, obj.AM13X_DIR_PREFIX, ...
-                            numel(obj.AM13X_DIR_PREFIX))
+                    if strncmpi(name, obj.AM13X_DIR_PREFIX, numel(obj.AM13X_DIR_PREFIX))
                         fullLoc = fullfile(root, name);
                         version = obj.extractVersionFromDirName(name);
-
-                        % Skip versions below minimum required
-                        if ~obj.sdkVersionAtLeast(version, obj.AM13X_MIN_VERSION)
-                            fprintf(['[detectEmbeddedTools] AM13x SDK "%s" ' ...
-                                'is below minimum required version %s. ' ...
-                                'Skipping.\n'], name, obj.AM13X_MIN_VERSION);
-                            continue
-                        end
-
-                        label = sprintf('AM13x SDK (%s)', name);
-                        obj.am13xResults(end+1) = ...
-                            obj.makeEntry(label, version, fullLoc);
+                        label   = sprintf('AM13x SDK (%s)', name);
+                        obj.am13xResults(end+1) = obj.makeEntry(label, version, fullLoc);
                     end
                 end
             end
 
             obj.am13xResults = obj.deduplicate(obj.am13xResults);
-
-            % Sort by version descending so latest is first (index 1)
-            % hsp_am13x_setup.m uses results.am13x(1).location as default
-            if numel(obj.am13xResults) > 1
-                versions = {obj.am13xResults.version};
-                n        = numel(versions);
-                idx      = 1:n;
-                % Bubble sort descending by sdkVersionAtLeast comparison
-                for a = 1:n-1
-                    for b = a+1:n
-                        if obj.sdkVersionAtLeast(versions{idx(b)}, versions{idx(a)})
-                            idx([a b]) = idx([b a]);
-                        end
-                    end
-                end
-                obj.am13xResults = obj.am13xResults(idx);
-                fprintf('[detectEmbeddedTools] AM13x SDK defaulting to latest: %s\n', ...
-                    obj.am13xResults(1).location);
-            end
         end
 
         % -----------------------------------------------------------------
         % -----------------------------------------------------------------
         function detectSysConfig(obj)
-            % Detects TI SysConfig installations.
-            %
-            % Strategy:
-            %   1. Read HKLM\SOFTWARE\Texas Instruments\TI System Configuration
-            %      Tool - catches the version that was formally installed.
-            %   2. Scan AM13X_SCAN_ROOTS for folders matching 'sysconfig_*'
-            %      to catch versions installed without a registry update.
-            %
-            % Only versions >= SYSCONFIG_MIN_VERSION are accepted.
-            % Deduplicated by location so registry + filesystem hits for the
-            % same folder are not double-counted.
-
             % --- 1. Registry -------------------------------------------------
-            regSubKey = [obj.CCS_REGISTRY_PARENT '\' ...
-                'TI System Configuration Tool'];
-            regLoc = obj.safeQueryValue( ...
-                obj.CCS_REGISTRY_HIVE, regSubKey, 'Location');
-            regVer = obj.safeQueryValue( ...
-                obj.CCS_REGISTRY_HIVE, regSubKey, 'Version');
-            regLoc = strtrim(regLoc);
+            regSubKey = [obj.CCS_REGISTRY_PARENT '\TI System Configuration Tool'];
+            regLoc    = strtrim(obj.safeQueryValue(obj.CCS_REGISTRY_HIVE, regSubKey, 'Location'));
+            regVer    = obj.safeQueryValue(obj.CCS_REGISTRY_HIVE, regSubKey, 'Version');
             if ~isempty(regLoc) && obj.validDir(regLoc)
-                % Strip build metadata e.g. '1.26.1+4441' -> '1.26.1'
                 cleanVer = regexprep(regVer, '\+.*$', '');
-                if obj.versionAtLeast(cleanVer, obj.SYSCONFIG_MIN_VERSION)
-                    label = sprintf('SysConfig %s', cleanVer);
-                    obj.sysconfigResults(end+1) = ...
-                        obj.makeEntry(label, cleanVer, regLoc);
-                end
+                label    = sprintf('SysConfig %s', cleanVer);
+                obj.sysconfigResults(end+1) = obj.makeEntry(label, cleanVer, regLoc);
             end
 
             % --- 2. Filesystem scan ------------------------------------------
             prefixLen = numel(obj.SYSCONFIG_DIR_PREFIX);
             for r = 1 : numel(obj.AM13X_SCAN_ROOTS)
                 root = obj.AM13X_SCAN_ROOTS{r};
-                if exist(root, 'dir') ~= 7
-                    continue
-                end
+                if exist(root, 'dir') ~= 7, continue, end
                 entries = dir(root);
                 for i = 1 : numel(entries)
-                    if ~entries(i).isdir
-                        continue
-                    end
+                    if ~entries(i).isdir, continue, end
                     name = entries(i).name;
-                    if ~strncmpi(name, obj.SYSCONFIG_DIR_PREFIX, prefixLen)
-                        continue
-                    end
-                    % Version string is everything after 'sysconfig_'
-                    ver     = name(prefixLen + 1 : end);   % e.g. '1.27.0'
+                    if ~strncmpi(name, obj.SYSCONFIG_DIR_PREFIX, prefixLen), continue, end
+                    ver     = name(prefixLen + 1 : end);
                     fullLoc = fullfile(root, name);
-                    if obj.versionAtLeast(ver, obj.SYSCONFIG_MIN_VERSION) && ...
-                            obj.validDir(fullLoc)
+                    if obj.validDir(fullLoc)
                         label = sprintf('SysConfig %s', ver);
-                        obj.sysconfigResults(end+1) = ...
-                            obj.makeEntry(label, ver, fullLoc);
+                        obj.sysconfigResults(end+1) = obj.makeEntry(label, ver, fullLoc);
                     end
                 end
             end
@@ -438,6 +342,43 @@ classdef detectEmbeddedTools < handle
         end
 
         % -----------------------------------------------------------------
+        function detectGCCArm(obj)
+            % GCC ARM is distributed as a zip extract -- no registry entry.
+            % Scan well-known filesystem roots for arm-gnu-toolchain* folders.
+            % Default path used as fallback if no scan root contains the folder.
+            defaultPath = 'C:\arm-gnu-toolchain-15.2.rel1-mingw-w64-x86_64-arm-none-eabi';
+
+            found = false;
+            for r = 1 : numel(obj.GCC_SCAN_ROOTS)
+                root = obj.GCC_SCAN_ROOTS{r};
+                if exist(root, 'dir') ~= 7, continue, end
+                entries = dir(root);
+                for i = 1 : numel(entries)
+                    if ~entries(i).isdir, continue, end
+                    name = entries(i).name;
+                    if strncmpi(name, obj.GCC_DIR_PREFIX, numel(obj.GCC_DIR_PREFIX))
+                        fullLoc = fullfile(root, name);
+                        % Validate: arm-none-eabi-gcc.exe must exist
+                        gccExe = fullfile(fullLoc, 'bin', 'arm-none-eabi-gcc.exe');
+                        if exist(gccExe, 'file') ~= 2, continue, end
+                        version = obj.extractVersionFromDirName(name);
+                        label   = sprintf('GCC ARM Toolchain (%s)', name);
+                        obj.gccResults(end+1) = obj.makeEntry(label, version, fullLoc);
+                        found = true;
+                    end
+                end
+            end
+
+            % Fallback: use default path if nothing found but path exists
+            if ~found && exist(fullfile(defaultPath, 'bin', 'arm-none-eabi-gcc.exe'), 'file') == 2
+                version = obj.extractVersionFromDirName(defaultPath);
+                obj.gccResults(end+1) = obj.makeEntry( ...
+                    'GCC ARM Toolchain (default path)', version, defaultPath);
+            end
+
+            obj.gccResults = obj.deduplicate(obj.gccResults);
+        end
+
         function detectIAR(obj)
             % IAR Embedded Workbench is found via the Uninstall registry.
             % The registry location ends with \arm; we strip that suffix
@@ -594,56 +535,6 @@ classdef detectEmbeddedTools < handle
     % Private - utilities
     % =========================================================================
     methods (Access = private)
-
-        % -----------------------------------------------------------------
-        % -----------------------------------------------------------------
-        function tf = sdkVersionAtLeast(~, verStr, minVerStr)
-            % Compares underscore-separated SDK versions e.g. '26_00_00_06' >= '26_00_00_06'
-            % Returns true when verStr >= minVerStr.
-            tf = false;
-            try
-                aNums = cellfun(@str2double, strsplit(verStr,    '_'));
-                bNums = cellfun(@str2double, strsplit(minVerStr, '_'));
-                n = max(numel(aNums), numel(bNums));
-                aNums(end+1:n) = 0;
-                bNums(end+1:n) = 0;
-                for i = 1:n
-                    if     aNums(i) > bNums(i), tf = true;  return
-                    elseif aNums(i) < bNums(i), tf = false; return
-                    end
-                end
-                tf = true;  % equal
-            catch
-            end
-        end
-
-        function tf = versionAtLeast(~, verStr, minVerStr)
-            % Returns true when verStr >= minVerStr.
-            % Compares dot-separated numeric components only;
-            % non-numeric suffixes (e.g. '+4441', 'LTS') are stripped.
-            %
-            % Examples:
-            %   versionAtLeast('1.27.0', '1.27.0') -> true
-            %   versionAtLeast('1.27.1', '1.27.0') -> true
-            %   versionAtLeast('1.26.1', '1.27.0') -> false
-            tf = false;
-            try
-                aNum = cellfun(@str2double, strsplit( ...
-                    regexp(verStr,    '[\d.]+', 'match', 'once'), '.'));
-                bNum = cellfun(@str2double, strsplit( ...
-                    regexp(minVerStr, '[\d.]+', 'match', 'once'), '.'));
-                n = max(numel(aNum), numel(bNum));
-                aNum(end+1 : n) = 0;
-                bNum(end+1 : n) = 0;
-                for i = 1 : n
-                    if     aNum(i) > bNum(i), tf = true;  return
-                    elseif aNum(i) < bNum(i), tf = false; return
-                    end
-                end
-                tf = true;  % all components equal
-            catch
-            end
-        end
 
         % -----------------------------------------------------------------
         function tf = matches(~, text, pattern)

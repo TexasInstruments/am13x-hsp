@@ -44,7 +44,9 @@ removeHSPPaths(tgtDir);
 % Remove CCS environment variables using helper function
 removeEnvironmentVariables(tgtDir);
 
-rmpref('AM13xPILpref');
+if ~isempty(getpref('AM13xPILpref'))
+    rmpref('AM13xPILpref');
+end
 sl_refresh_customizations;
 RTW.TargetRegistry.reset;
 savepath;
@@ -66,13 +68,10 @@ rmpath(genpath(fullfile(tgtDir, 'examples')));
 rmpath(genpath(fullfile(tgtDir, 'toolchain')));
 rmpath(genpath(fullfile(tgtDir, 'doc')));
 rmpath(fullfile(tgtDir, 'code_replacement'));
-disp('Uninstalled TI ARM CLANG and IAR ARM toolchains!');
 end
 
 %% Helper function to remove environment variables
 function removeEnvironmentVariables(tgtDir)
-disp('Removing CCS and IAR environment variables...');
-
 % Create a cleanup batch file
 cleanupFile = fullfile(tgtDir, 'cleanup_env.bat');
 fd = fopen(cleanupFile, 'w+');
@@ -100,6 +99,7 @@ fprintf(fd, 'reg delete HKCU\\Environment /v HALCFG_INCLUDE /f\n');
 fprintf(fd, 'reg delete HKCU\\Environment /v LINKER_CMD_DIR /f\n');
 fprintf(fd, 'reg delete HKCU\\Environment /v IARROOT /f\n');
 fprintf(fd, 'reg delete HKCU\\Environment /v IARARMINSTALLDIR /f\n');
+fprintf(fd, 'reg delete HKCU\\Environment /v GCCARMINSTALLDIR /f\n');
 fprintf(fd, 'echo Environment variables removed.\n');
 fclose(fd);
 
@@ -117,6 +117,6 @@ if exist(setenvFile, 'file')
     delete(setenvFile);
 end
 
-disp('CCS and IAR environment variables removed successfully!');
+disp('Removed AM13x HSP successfully!');
 end
 

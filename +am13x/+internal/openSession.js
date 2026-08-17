@@ -9,7 +9,7 @@ Inside this script, process.argv maps as:
 args[0] = node executable        (managed internally by run.bat)
 args[1] = launcher shim           (managed internally by run.bat)
 args[2] = openSession.js path     (this script)
-args[3] = CCS root path           e.g. C:/ti/ccs2050
+args[3] = CCS root path           e.g. C:/ti/ccs2100
 args[4] = ccxml file path         e.g. C:/.../AM13E230X.ccxml
 args[5] = core architecture       e.g. CORTEX_M33
 args[6] = application binary path e.g. C:/.../model.out

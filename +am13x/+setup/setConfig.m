@@ -1,4 +1,4 @@
-function setConfig(ccsPath, tiArmClangPath, iarRootPath, mcusdkPath, syscfgPath)
+function setConfig(ccsPath, tiArmClangPath, iarRootPath, gccArmPath, mcusdkPath, syscfgPath)
 %SETCONFIG Save configuration to JSON file
 %
 %   am13x.setup.setConfig(ccsPath, tiArmClangPath, iarRootPath, mcusdkPath, syscfgPath)
@@ -15,15 +15,17 @@ function setConfig(ccsPath, tiArmClangPath, iarRootPath, mcusdkPath, syscfgPath)
 %
 %   Example:
 %       % Save all paths
-%       am13x.setup.setConfig('C:/ti/ccs2050', ...
-%                          'C:/ti/ccs2050/ccs/tools/compiler/ti-cgt-armllvm_4.0.4.LTS', ...
+%       am13x.setup.setConfig('C:/ti/ccs2100', ...
+%                          'C:/ti/ccs2100/ccs/tools/compiler/ti-cgt-armllvm_5.1.1.LTS', ...
+%                          'C:/arm-gnu-toolchain-15.2.rel1-mingw-w64-x86_64-arm-none-eabi' ...
 %                          'C:/iar/ewarm-9.70.1', ...
 %                          'C:/ti/mcu_sdk', ...
 %                          'C:/ti/sysconfig_1.25.999');
 %
 %       % Save only TI ARM CLANG paths (no IAR)
-%       am13x.setup.setConfig('C:/ti/ccs2050', ...
-%                          'C:/ti/ccs2050/ccs/tools/compiler/ti-cgt-armllvm_4.0.4.LTS', ...
+%       am13x.setup.setConfig('C:/ti/ccs2100', ...
+%                          'C:/ti/ccs2100/ccs/tools/compiler/ti-cgt-armllvm_5.1.1.LTS', ...
+%                          '', ...
 %                          '', ...
 %                          'C:/ti/mcu_sdk', ...
 %                          'C:/ti/sysconfig_1.25.999');
@@ -60,63 +62,66 @@ function setConfig(ccsPath, tiArmClangPath, iarRootPath, mcusdkPath, syscfgPath)
 %  (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 %  OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-    % Validate inputs
-    if nargin < 5
-        error('am13x:setConfig:MissingInput', ...
-              'All five paths are required.\nUsage: am13x.setup.setConfig(ccsPath, tiArmClangPath, iarRootPath, mcusdkPath, syscfgPath)');
+% Validate inputs
+if nargin < 6
+    error('am13x:setConfig:MissingInput', ...
+        'All six paths are required.\nUsage: am13x.setup.setConfig(ccsPath, tiArmClangPath, iarRootPath, gccArmPath, mcusdkPath, syscfgPath)');
+end
+
+% Convert to char if needed, preserving empty strings
+if isstring(ccsPath),        ccsPath        = char(ccsPath);        end
+if isstring(tiArmClangPath), tiArmClangPath = char(tiArmClangPath); end
+if isstring(iarRootPath),    iarRootPath    = char(iarRootPath);    end
+if isstring(gccArmPath),     gccArmPath     = char(gccArmPath);     end
+if isstring(mcusdkPath),     mcusdkPath     = char(mcusdkPath);     end
+if isstring(syscfgPath),     syscfgPath     = char(syscfgPath);     end
+
+% Get the HSP root directory using the existing utility function
+hspDir = am13x.getTargetRoot();
+
+% Path to config file
+configFile = fullfile(hspDir, 'hsp_am13x_config.json');
+
+% Create configuration structure
+config.version = '1.0.0';
+config.description = 'Default configuration paths for AM13x HSP setup';
+config.paths.ccs_install_path    = char(ccsPath);
+config.paths.ti_arm_clang_path   = char(tiArmClangPath);
+config.paths.iar_root_path       = char(iarRootPath);
+config.paths.gcc_arm_path        = char(gccArmPath);
+config.paths.mcusdk_install_path = char(mcusdkPath);
+config.paths.syscfg_install_path = char(syscfgPath);
+config.notes.ccs_install_path    = 'Path to Code Composer Studio installation directory';
+config.notes.ti_arm_clang_path   = 'Path to TI ARM CLANG compiler directory';
+config.notes.iar_root_path       = 'Path to IAR Embedded Workbench root directory (the ARM toolchain path is derived automatically as <iar_root_path>/arm)';
+config.notes.gcc_arm_path        = 'Path to GCC ARM (arm-none-eabi) compiler installation directory';
+config.notes.mcusdk_install_path = 'Path to AM13x MCU SDK installation directory';
+config.notes.syscfg_install_path = 'Path to SysConfig tool (used for generating peripheral configuration files from .syscfg files)';
+
+try
+    % Convert to JSON with pretty formatting
+    jsonStr = jsonencode(config);
+
+    % Pretty print JSON (add indentation)
+    jsonStr = strrep(jsonStr, ',', sprintf(',\n  '));
+    jsonStr = strrep(jsonStr, '{', sprintf('{\n  '));
+    jsonStr = strrep(jsonStr, '}', sprintf('\n}'));
+
+    % Write to file
+    fid = fopen(configFile, 'w');
+    if fid == -1
+        error('am13x:setConfig:CannotOpen', ...
+            'Cannot open configuration file for writing: %s', configFile);
     end
 
-    % Convert to char if needed, preserving empty strings
-    if isstring(ccsPath), ccsPath = char(ccsPath); end
-    if isstring(tiArmClangPath), tiArmClangPath = char(tiArmClangPath); end
-    if isstring(iarRootPath), iarRootPath = char(iarRootPath); end
-    if isstring(mcusdkPath), mcusdkPath = char(mcusdkPath); end
-    if isstring(syscfgPath), syscfgPath = char(syscfgPath); end
+    fprintf(fid, '%s', jsonStr);
+    fclose(fid);
 
-    % Get the HSP root directory using the existing utility function
-    hspDir = am13x.getTargetRoot();
+    fprintf('Configuration saved to: %s\n', configFile);
 
-    % Path to config file
-    configFile = fullfile(hspDir, 'hsp_am13x_config.json');
-
-    % Create configuration structure
-    config.version = '1.0.0';
-    config.description = 'Default configuration paths for AM13x HSP setup';
-    config.paths.ccs_install_path = char(ccsPath);
-    config.paths.ti_arm_clang_path = char(tiArmClangPath);
-    config.paths.iar_root_path = char(iarRootPath);
-    config.paths.mcusdk_install_path = char(mcusdkPath);
-    config.paths.syscfg_install_path = char(syscfgPath);
-    config.notes.ccs_install_path = 'Path to Code Composer Studio installation directory';
-    config.notes.ti_arm_clang_path = 'Path to TI ARM CLANG compiler directory';
-    config.notes.iar_root_path = 'Path to IAR Embedded Workbench root directory (the ARM toolchain path is derived automatically as <iar_root_path>/arm)';
-    config.notes.mcusdk_install_path = 'Path to AM13x MCU SDK installation directory';
-    config.notes.syscfg_install_path = 'Path to SysConfig tool (used for generating peripheral configuration files from .syscfg files)';
-
-    try
-        % Convert to JSON with pretty formatting
-        jsonStr = jsonencode(config);
-
-        % Pretty print JSON (add indentation)
-        jsonStr = strrep(jsonStr, ',', sprintf(',\n  '));
-        jsonStr = strrep(jsonStr, '{', sprintf('{\n  '));
-        jsonStr = strrep(jsonStr, '}', sprintf('\n}'));
-
-        % Write to file
-        fid = fopen(configFile, 'w');
-        if fid == -1
-            error('am13x:setConfig:CannotOpen', ...
-                  'Cannot open configuration file for writing: %s', configFile);
-        end
-
-        fprintf(fid, '%s', jsonStr);
-        fclose(fid);
-
-        fprintf('Configuration saved to: %s\n', configFile);
-
-    catch ME
-        error('am13x:setConfig:WriteFailed', ...
-              'Failed to save configuration: %s', ME.message);
-    end
+catch ME
+    error('am13x:setConfig:WriteFailed', ...
+        'Failed to save configuration: %s', ME.message);
+end
 
 end

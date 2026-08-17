@@ -39,75 +39,75 @@ function syscfgFileCreateCallback(~, ~, ~, ~)
 %  (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 %  OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-    % Get SysConfig installation path
-    syscfgRoot = getenv('SYSCFG_ROOT');
-    if isempty(syscfgRoot)
-        errordlg(['SYSCFG_ROOT environment variable is not set.', newline, newline, ...
-                  'Please run hsp_am13x_setup to configure the SysConfig path.'], ...
-                 'SysConfig Not Configured', 'modal');
-        return;
+% Get SysConfig installation path
+syscfgRoot = getenv('SYSCFG_ROOT');
+if isempty(syscfgRoot)
+    errordlg(['SYSCFG_ROOT environment variable is not set.', newline, newline, ...
+        'Please run hsp_am13x_setup to configure the SysConfig path.'], ...
+        'SysConfig Not Configured', 'modal');
+    return;
+end
+
+% Get SDK path for product.json
+sdkPath = getenv('COM_TI_AM13E230X_SDK_INSTALL_DIR');
+productJsonPath = '';
+if ~isempty(sdkPath)
+    productJsonPath = fullfile(sdkPath, '.metadata', 'product.json');
+    if ~exist(productJsonPath, 'file')
+        fprintf('[WARN] product.json not found: %s\n', productJsonPath);
+        productJsonPath = '';
     end
+end
 
-    % Get SDK path for product.json
-    sdkPath = getenv('COM_TI_AM13E230X_SDK_INSTALL_DIR');
-    productJsonPath = '';
-    if ~isempty(sdkPath)
-        productJsonPath = fullfile(sdkPath, '.metadata', 'product.json');
-        if ~exist(productJsonPath, 'file')
-            fprintf('[WARN] product.json not found: %s\n', productJsonPath);
-            productJsonPath = '';
-        end
-    end
+% Find SysConfig GUI executable
+if ispc()
+    syscfgExe = fullfile(syscfgRoot, 'sysconfig_gui.bat');
+elseif ismac()
+    syscfgExe = fullfile(syscfgRoot, 'sysconfig_gui.sh');
+else
+    syscfgExe = fullfile(syscfgRoot, 'sysconfig_gui.sh');
+end
 
-    % Find SysConfig GUI executable
-    if ispc()
-        syscfgExe = fullfile(syscfgRoot, 'sysconfig_gui.bat');
-    elseif ismac()
-        syscfgExe = fullfile(syscfgRoot, 'sysconfig_gui.sh');
-    else
-        syscfgExe = fullfile(syscfgRoot, 'sysconfig_gui.sh');
-    end
+% Verify SysConfig GUI executable exists
+if ~exist(syscfgExe, 'file')
+    errordlg(sprintf(['SysConfig GUI not found at:\n%s\n\n', ...
+        'Please verify SYSCFG_ROOT is set correctly.'], syscfgExe), ...
+        'SysConfig Not Found', 'modal');
+    return;
+end
 
-    % Verify SysConfig GUI executable exists
-    if ~exist(syscfgExe, 'file')
-        errordlg(sprintf(['SysConfig GUI not found at:\n%s\n\n', ...
-                         'Please verify SYSCFG_ROOT is set correctly.'], syscfgExe), ...
-                 'SysConfig Not Found', 'modal');
-        return;
-    end
+% Build command to launch SysConfig GUI for new project
+if ~isempty(productJsonPath)
+    launchCmd = sprintf('"%s" --product "%s"', syscfgExe, productJsonPath);
+else
+    launchCmd = sprintf('"%s"', syscfgExe);
+end
 
-    % Build command to launch SysConfig GUI for new project
-    if ~isempty(productJsonPath)
-        launchCmd = sprintf('"%s" --product "%s"', syscfgExe, productJsonPath);
-    else
-        launchCmd = sprintf('"%s"', syscfgExe);
-    end
+% Launch SysConfig GUI
+fprintf('[INFO] Launching SysConfig GUI for new project...\n');
+fprintf('[INFO] Executable: %s\n', syscfgExe);
+if ~isempty(productJsonPath)
+    fprintf('[INFO] Product JSON: %s\n', productJsonPath);
+end
+fprintf('[INFO] Command: %s\n', launchCmd);
 
-    % Launch SysConfig GUI
-    fprintf('[INFO] Launching SysConfig GUI for new project...\n');
-    fprintf('[INFO] Executable: %s\n', syscfgExe);
-    if ~isempty(productJsonPath)
-        fprintf('[INFO] Product JSON: %s\n', productJsonPath);
-    end
-    fprintf('[INFO] Command: %s\n', launchCmd);
+[status, cmdout] = system(launchCmd);
 
-    [status, cmdout] = system(launchCmd);
+if status ~= 0
+    errordlg(sprintf('Failed to launch SysConfig GUI:\n%s', cmdout), ...
+        'Launch Failed', 'modal');
+    return;
+end
 
-    if status ~= 0
-        errordlg(sprintf('Failed to launch SysConfig GUI:\n%s', cmdout), ...
-                 'Launch Failed', 'modal');
-        return;
-    end
+fprintf('[OK] SysConfig GUI launched for new project.\n');
 
-    fprintf('[OK] SysConfig GUI launched for new project.\n');
-
-    % Show info dialog with instructions
-    msgbox(sprintf(['SysConfig GUI has been launched.\n\n', ...
-                   'Instructions:\n', ...
-                   '1. Create your configuration in SysConfig\n', ...
-                   '2. Save the file as .syscfg in your project folder\n', ...
-                   '3. Click "Browse..." to select the saved file\n', ...
-                   '4. Rebuild your model']), ...
-           'Create New SysConfig Project', 'help');
+% Show info dialog with instructions
+msgbox(sprintf(['SysConfig GUI has been launched.\n\n', ...
+    'Instructions:\n', ...
+    '1. Create your configuration in SysConfig\n', ...
+    '2. Save the file as .syscfg in your project folder\n', ...
+    '3. Click "Browse..." to select the saved file\n', ...
+    '4. Rebuild your model']), ...
+    'Create New SysConfig Project', 'help');
 
 end

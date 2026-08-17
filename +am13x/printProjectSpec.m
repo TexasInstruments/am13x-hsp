@@ -1,4 +1,4 @@
-function printProjectSpec(endianness, products, CGTInstallationDirectory, ccsProjectFolderPath, ~, ~, ~, mainSrcDir, projectName, cgtVersion, outputFormat, linker_flags, ~, LibrariesWithC2000WareMacro, projectSpecfileName, cgtPath, deviceID, includeFilesString, configurationName, compiler_defines_string, linker_defines_string, compiler_flags, listOfFilesWithRelativePath, linkerCmdFile)
+function printProjectSpec(endianness, products, CGTInstallationDirectory, ccsProjectFolderPath, ~, ~, ~, mainSrcDir, projectName, cgtVersion, outputFormat, linker_flags, ~, projectSpecfileName, ~, deviceID, includeFilesString, configurationName, compiler_defines_string, linker_defines_string, compiler_flags, listOfFilesWithRelativePath, linkerCmdFile)
 % PRINTPROJECTSPEC Generates a project specification (.PROJECTSPEC) XML file for Code Composer Studio PROJECT.
 %
 % This function creates a .projectspec file, which is used by Texas Instruments
@@ -6,7 +6,7 @@ function printProjectSpec(endianness, products, CGTInstallationDirectory, ccsPro
 %
 % INPUTS:
 %   endianness               - contains the little endian or big endian as per the compiler_flags
-%   CGTInstallationDirectory - The directory where CCS is installed.
+%   CGTInstallationDirectory - The directory where compiler is installed.
 %   ccsProjectFolderPath     - The folder path for the CCS project.
 %   tokenName                - A string representing the token name for the installation directory
 %   TIDriverPath             - The value of the path variable.
@@ -17,7 +17,6 @@ function printProjectSpec(endianness, products, CGTInstallationDirectory, ccsPro
 %   outputFormat             - The output format for the project.
 %   linker_flags             - Flags for the linker.
 %   configFile               - The configuration file path.
-%   LibrariesWithC2000WareMacro - A list of libraries with C2000Ware macros.
 %   projectSpecfileName      - The name of the .projectspec file to be created.
 %   cgtPath                  - The path to the Code Generation Tools.
 %   deviceID                 - The device ID for the target hardware.
@@ -177,33 +176,6 @@ if ~isempty(syscfgFiles)
     syscfgFileName = ['../', syscfgName, syscfgExt]; % e.g. '../led_toggle_1Hz_am13x.syscfg'
     fprintf(file, '    <file action="copy" path="%s" openOnCreation="false" excludeFromBuild="false"/>\n', syscfgFileName);
 end
-
-% Print the Libraries and .cmds
-% Loop through each library in Libraries
-for i = 1:length(LibrariesWithC2000WareMacro)
-    % Extract the string from the cell array
-    libraryPath = LibrariesWithC2000WareMacro{i};
-
-    % Remove double quotes from the libraryPath
-    % This is required because the 'rtslib' from the createCCSProject
-    % contains the "", which is incorrect for the .projectspec format
-    libraryPath = strrep(libraryPath, '"', '');
-
-
-    % Check if the library contains the keyword 'rts' and has a '.lib' extension
-    if contains(libraryPath, 'rts') && endsWith(libraryPath, '.lib')
-        % Extract the library name from the path
-        [~, libName, ext] = fileparts(libraryPath);
-
-        % Append the cgtPath with the specific path up to 'lib'
-        % as full path is required in the projectspec
-        libraryPath = strrep(fullfile(cgtPath, 'lib', [libName, ext]), '\', '/');
-    end
-
-    % Write the string to the file with the specified format
-    fprintf(file, '    <file action="link" path="%s" targetDirectory="" applicableConfigurations="%s"/>\n', libraryPath, configurationName); % pick from config set
-end
-
 
 % print the configFile details to the .projectSpec
 %fprintf(file, '<file action="link" path="%s" targetDirectory="" />\n', configFile);

@@ -33,9 +33,7 @@ projectName = buildInfo.getBuildName;
 BuildDir = RTW.getBuildDir(projectName);
 targetInfo = codertarget.attributes.getTargetHardwareAttributes(hCS);
 isProfilingEnabled = isequal(get_param(hCS, 'CodeExecutionProfiling'), 'on');
-this_file_dir = mfilename('fullpath');
-[this_dir, ~] = fileparts(this_file_dir);
-CGTInstallationDirectory = this_dir;
+CGTInstallationDirectory = getenv('TI_INCLUDE');
 tokenName = 'COM_TI_AM13E230X_SDK_INSTALL_DIR';
 TIDriverPath = getenv('COM_TI_AM13E230X_SDK_INSTALL_DIR');
 cgtPath = '';
@@ -280,9 +278,4 @@ end
 if(~isfolder('CCS_Workspace'))
     mkdir('CCS_Workspace');
 end
-%% Open the project if user clicks on the hyperlink in diagnostic viewer
-%Simulink.output.info(DAStudio.message('TIC2000:codegen:OpenCCSProject',CCS_InstallDir,project_folder,componentName));
-% Command to import the project using CCS command-line tools
-%importCommand = sprintf('"%s\\ccs\\eclipsec" -noSplash -data "%s" -application com.ti.ccstudio.apps.projectImport -ccs.projectspec "%s"', ...
-%                        ccsPath, ccsPath, projectspecPath);
 end

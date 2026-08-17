@@ -41,22 +41,22 @@ function value = syscfgFileGetValue(hObj, ~, ~, ~)
 %  (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 %  OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-    % Default placeholder
-    defaultValue = '<Select SysConfig Project File>';
+% Default placeholder
+defaultValue = '<Select SysConfig Project File>';
 
-    % Get config set from hObj
-    try
-        cs = hObj.getConfigSet;
-        value = codertarget.data.getParameterValue(cs, 'SysConfig.ProjectFile');
+% Get config set from hObj
+try
+    cs = hObj.getConfigSet;
+    value = codertarget.data.getParameterValue(cs, 'SysConfig.ProjectFile');
 
-        if ~isempty(value) && ischar(value) && ~startsWith(value, '<')
-            return;
-        end
-    catch
-        % Parameter not set or error
+    if ~isempty(value) && ischar(value) && ~startsWith(value, '<')
+        return;
     end
+catch
+    % Parameter not set or error
+end
 
-    % Return default if not set
-    value = defaultValue;
+% Return default if not set
+value = defaultValue;
 
 end

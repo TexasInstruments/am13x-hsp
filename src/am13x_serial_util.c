@@ -1,73 +1,73 @@
 /* =============================================================================
- * am13x_serial_util.c
- *
- * UART serial communication utility for AM13x (UC4 / UART4).
- *
- * Hardware:
- *   MCU      : TI AM13E230X (Cortex-M33)
- *   UART Inst: UC4  — PA0 (TX), PA1 (RX)
- *   Baud rate: 5 Mbps
- *   Protocol : Fixed-length packets
- *              TX: 1 x uint16_t (2 bytes) per mw_am13x_serial_Send() call
- *                  Called up to 3 times per ADC ISR tick by Simulink
- *                  generated while-iterator loop. Framed as:
- *                    Start frame : 0x5353 header + 2 data words
- *                    Data frame  : 2 data words only
- *                    End frame   : 2 data words + 0x4545 trailer
- *              RX: 2 x uint16_t (4 bytes) — speed reference + control word from host
- *
- * RX packet layout (host → target, 4 bytes):
- *   Bytes [0:1] — uint16_t raw0 : speed reference (signed int16 raw count)
- *   Bytes [2:3] — uint16_t raw1 : control word
- *                   bit[0]      : Start flag
- *                   bits[7:4]   : Debug_signals selector (upper nibble)
- *
- * TX packet layout (target → host):
- *   Sent directly by Simulink generated code via mw_am13x_serial_Send()
- *   3 x uint16_t per ISR tick, framed with 0x5353 header / 0x4545 trailer
- *
- * Interrupt:
- *   UC4_IRQHandler (MW_SERIAL_RX_UC_IRQ_HANDLER) is defined in the
- *   Simulink generated file. This file provides:
- *     - mw_am13x_serial_Init()         hardware init + NVIC enable
- *     - mw_am13x_serial_GetRxData()    read last decoded RX values
- *     - Uart_Hal_RxCompleteCallback()  HAL callback — decode + re-arm
- *     - mw_am13x_serial_Send()         TX polling (called from ADC ISR)
- *     - mw_am13x_serial_BufferSend()   buffered TX with sync header
- * =============================================================================
- */
+* am13x_serial_util.c
+*
+* UART serial communication utility for AM13x (UC4 / UART4).
+*
+* Hardware:
+*   MCU      : TI AM13E230X (Cortex-M33)
+*   UART Inst: UC4  — PA0 (TX), PA1 (RX)
+*   Baud rate: 5 Mbps
+*   Protocol : Fixed-length packets
+*              TX: 1 x uint16_t (2 bytes) per mw_am13x_serial_Send() call
+*                  Called up to 3 times per ADC ISR tick by Simulink
+*                  generated while-iterator loop. Framed as:
+*                    Start frame : 0x5353 header + 2 data words
+*                    Data frame  : 2 data words only
+*                    End frame   : 2 data words + 0x4545 trailer
+*              RX: 2 x uint16_t (4 bytes) — speed reference + control word from host
+*
+* RX packet layout (host → target, 4 bytes):
+*   Bytes [0:1] — uint16_t raw0 : speed reference (signed int16 raw count)
+*   Bytes [2:3] — uint16_t raw1 : control word
+*                   bit[0]      : Start flag
+*                   bits[7:4]   : Debug_signals selector (upper nibble)
+*
+* TX packet layout (target → host):
+*   Sent directly by Simulink generated code via mw_am13x_serial_Send()
+*   3 x uint16_t per ISR tick, framed with 0x5353 header / 0x4545 trailer
+*
+* Interrupt:
+*   UC4_IRQHandler (MW_SERIAL_RX_UC_IRQ_HANDLER) is defined in the
+*   Simulink generated file. This file provides:
+*     - mw_am13x_serial_Init()         hardware init + NVIC enable
+*     - mw_am13x_serial_GetRxData()    read last decoded RX values
+*     - Uart_Hal_RxCompleteCallback()  HAL callback — decode + re-arm
+*     - mw_am13x_serial_Send()         TX polling (called from ADC ISR)
+*     - mw_am13x_serial_BufferSend()   buffered TX with sync header
+* =============================================================================
+*/
 
- /********************************************************************
- * Copyright (C) 2026 Texas Instruments Incorporated.
- *
- *  Redistribution and use in source and binary forms, with or without
- *  modification, are permitted provided that the following conditions
- *  are met:
- *
- *    Redistributions of source code must retain the above copyright
- *    notice, this list of conditions and the following disclaimer.
- *
- *    Redistributions in binary form must reproduce the above copyright
- *    notice, this list of conditions and the following disclaimer in the
- *    documentation and/or other materials provided with the
- *    distribution.
- *
- *    Neither the name of Texas Instruments Incorporated nor the names of
- *    its contributors may be used to endorse or promote products derived
- *    from this software without specific prior written permission.
- *
- *  THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
- *  "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
- *  LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
- *  A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
- *  OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
- *  SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
- *  LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
- *  DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
- *  THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
- *  (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
- *  OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
- *
+/********************************************************************
+* Copyright (C) 2026 Texas Instruments Incorporated.
+*
+*  Redistribution and use in source and binary forms, with or without
+*  modification, are permitted provided that the following conditions
+*  are met:
+*
+*    Redistributions of source code must retain the above copyright
+*    notice, this list of conditions and the following disclaimer.
+*
+*    Redistributions in binary form must reproduce the above copyright
+*    notice, this list of conditions and the following disclaimer in the
+*    documentation and/or other materials provided with the
+*    distribution.
+*
+*    Neither the name of Texas Instruments Incorporated nor the names of
+*    its contributors may be used to endorse or promote products derived
+*    from this software without specific prior written permission.
+*
+*  THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+*  "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+*  LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+*  A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+*  OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+*  SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+*  LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+*  DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+*  THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+*  (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+*  OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+*
 */
 
 #include "Uart_Hal.h"
@@ -83,14 +83,14 @@
 
 
 /* =============================================================================
- * UART HAL instance — declared extern in mw_am13x_serial.h so the
- * Simulink generated IRQ handler can reference it directly.
- * =============================================================================*/
+* UART HAL instance — declared extern in mw_am13x_serial.h so the
+* Simulink generated IRQ handler can reference it directly.
+* =============================================================================*/
 Uart_Hal_InstanceType mw_am13x_serial_UartInstance = {0};
 
 /* =============================================================================
- * TX buffered send state
- * =============================================================================*/
+* TX buffered send state
+* =============================================================================*/
 #define LOG_BUFFER_BYTE_SIZE   (LOG_BUFFER_SIZE_MAX * sizeof(float))
 
 static uint8_t  log_buffer[LOG_BUFFER_BYTE_SIZE];  /* circular TX burst buffer  */
@@ -98,27 +98,27 @@ static uint32_t log_index     = 0U;                /* write index into buffer   
 static uint32_t log_item_size = 0U;                /* item size of current data */
 
 /* =============================================================================
- * RX state — written in interrupt context, read by application
- * mw_rxCh0 : last decoded speed reference (raw int16 count as float)
- * mw_rxCh1 : last decoded control word    (raw uint16 as float)
- * =============================================================================*/
+* RX state — written in interrupt context, read by application
+* mw_rxCh0 : last decoded speed reference (raw int16 count as float)
+* mw_rxCh1 : last decoded control word    (raw uint16 as float)
+* =============================================================================*/
 static uint8_t         mw_rxHalBuf[MW_SERIAL_RX_PACKET_SIZE]; /* DMA-style HAL buffer */
 static volatile float  mw_rxCh0       = 0.0f;
 static volatile float  mw_rxCh1       = 0.0f;
 static volatile bool   mw_rxDataReady = false;
 
 /* =============================================================================
- * Private helpers
- * =============================================================================*/
+* Private helpers
+* =============================================================================*/
 
 /**
- * mw_rxRearm — re-arm the HAL for the next fixed-size RX packet.
- *
- * Must be called after every completed or discarded transfer to keep
- * the receiver live. Uart_Hal_RxInterrupt re-enables LTOUT internally
- * so we disable it immediately — we use fixed packet sizes and LTOUT
- * only causes spurious zero-byte callbacks when the line is idle.
- */
+* mw_rxRearm — re-arm the HAL for the next fixed-size RX packet.
+*
+* Must be called after every completed or discarded transfer to keep
+* the receiver live. Uart_Hal_RxInterrupt re-enables LTOUT internally
+* so we disable it immediately — we use fixed packet sizes and LTOUT
+* only causes spurious zero-byte callbacks when the line is idle.
+*/
 static void mw_rxRearm(void)
 {
     (void)Uart_Hal_RxInterrupt(&mw_am13x_serial_UartInstance,
@@ -131,20 +131,20 @@ static void mw_rxRearm(void)
 }
 
 /* =============================================================================
- * Public API — Initialisation
- * =============================================================================*/
+* Public API — Initialisation
+* =============================================================================*/
 
 /**
- * mw_am13x_serial_Init — initialise UC4 UART and arm the first RX transfer.
- *
- * Call once during system initialisation before enabling the ADC ISR.
- * The RX interrupt (UC4_INT_IRQn) is enabled here at priority 14
- * (second lowest on Cortex-M33) so the ADC FOC ISR at priority 8
- * always preempts serial RX — motor control is never delayed by comms.
- *
- * Returns  0  on success
- *         -1  if Uart_Hal_Init fails
- */
+* mw_am13x_serial_Init — initialise UC4 UART and arm the first RX transfer.
+*
+* Call once during system initialisation before enabling the ADC ISR.
+* The RX interrupt (UC4_INT_IRQn) is enabled here at priority 14
+* (second lowest on Cortex-M33) so the ADC FOC ISR at priority 8
+* always preempts serial RX — motor control is never delayed by comms.
+*
+* Returns  0  on success
+*         -1  if Uart_Hal_Init fails
+*/
 int mw_am13x_serial_Init(void)
 {
     Uart_Hal_InitParamsType params;
@@ -178,7 +178,7 @@ int mw_am13x_serial_Init(void)
     mw_rxDataReady = false;
 
     /* Priority 14 = second lowest on M33 (0 = highest, 15 = lowest).
-     * ADC FOC ISR runs at priority 0 — always preempts serial RX. */
+    * ADC FOC ISR runs at priority 0 — always preempts serial RX. */
     Arch_Interrupt_SetPriority(MW_SERIAL_RX_UC_IRQn, 14U);
     Arch_Interrupt_Enable(MW_SERIAL_RX_UC_IRQn);
 
@@ -189,25 +189,25 @@ int mw_am13x_serial_Init(void)
 }
 
 /* =============================================================================
- * Public API — TX (polled)
- * =============================================================================*/
+* Public API — TX (polled)
+* =============================================================================*/
 
 /**
- * mw_am13x_serial_Send — blocking polled transmit.
- *
- * Called from inside MTR1_FOC_INT1_Handler (ADC ISR) by Simulink
- * generated while-iterator code. Sends exactly 2 bytes (1 x uint16_t)
- * per call. Called up to 3 times per ISR tick depending on frame type
- * (Start / Data / End). Total blocking time per ISR tick:
- *   3 calls × 2 bytes × (1 / 5 Mbps) ≈ 9.6 µs worst case.
- *
- * The RX interrupt (UC4_INT) runs at priority 14 — lower than the
- * ADC ISR at priority 0 — so RX cannot preempt during TX polling.
- * This is intentional: motor control timing is never disturbed by comms.
- *
- * Returns  0  on success
- *         -1  on error or null/empty input
- */
+* mw_am13x_serial_Send — blocking polled transmit.
+*
+* Called from inside MTR1_FOC_INT1_Handler (ADC ISR) by Simulink
+* generated while-iterator code. Sends exactly 2 bytes (1 x uint16_t)
+* per call. Called up to 3 times per ISR tick depending on frame type
+* (Start / Data / End). Total blocking time per ISR tick:
+*   3 calls × 2 bytes × (1 / 5 Mbps) ≈ 9.6 µs worst case.
+*
+* The RX interrupt (UC4_INT) runs at priority 14 — lower than the
+* ADC ISR at priority 0 — so RX cannot preempt during TX polling.
+* This is intentional: motor control timing is never disturbed by comms.
+*
+* Returns  0  on success
+*         -1  on error or null/empty input
+*/
 int mw_am13x_serial_Send(const uint8_t *data, size_t size)
 {
     Uart_Hal_TxStatusType txStatus = {0};
@@ -234,24 +234,24 @@ int mw_am13x_serial_Send(const uint8_t *data, size_t size)
 }
 
 /**
- * mw_am13x_serial_BufferSend — accumulate samples then burst-send with sync header.
- *
- * Collects item_size bytes per call into an internal buffer. When
- * buffer_size items have accumulated, sends a 4-byte sync header
- * 'SSSS' (0x53535353) followed by the full buffer in one burst.
- *
- * This amortises UART overhead — instead of sending 2 bytes every
- * 500 µs (2 kHz), a burst of buffer_size*item_size bytes is sent
- * every (buffer_size * 500 µs) e.g. 100 items = 50 ms bursts.
- *
- * Parameters:
- *   sample      pointer to item_size bytes to append
- *   item_size   size of one sample in bytes (e.g. sizeof(float) = 4)
- *   buffer_size number of samples before a burst is sent
- */
+* mw_am13x_serial_BufferSend — accumulate samples then burst-send with sync header.
+*
+* Collects item_size bytes per call into an internal buffer. When
+* buffer_size items have accumulated, sends a 4-byte sync header
+* 'SSSS' (0x53535353) followed by the full buffer in one burst.
+*
+* This amortises UART overhead — instead of sending 2 bytes every
+* 500 µs (2 kHz), a burst of buffer_size*item_size bytes is sent
+* every (buffer_size * 500 µs) e.g. 100 items = 50 ms bursts.
+*
+* Parameters:
+*   sample      pointer to item_size bytes to append
+*   item_size   size of one sample in bytes (e.g. sizeof(float) = 4)
+*   buffer_size number of samples before a burst is sent
+*/
 void mw_am13x_serial_BufferSend(const void   *sample,
-                                 uint32_t      item_size,
-                                 uint32_t      buffer_size)
+                                uint32_t      item_size,
+                                uint32_t      buffer_size)
 {
     uint32_t byte_capacity = LOG_BUFFER_SIZE_MAX * (uint32_t)sizeof(float);
 
@@ -280,24 +280,24 @@ void mw_am13x_serial_BufferSend(const void   *sample,
 }
 
 /* =============================================================================
- * Public API — RX
- * =============================================================================*/
+* Public API — RX
+* =============================================================================*/
 
 /**
- * mw_am13x_serial_GetRxData — copy last decoded RX packet to caller buffers.
- *
- * Always writes the last received values regardless of mw_rxDataReady.
- * This ensures the Simulink generated IRQ handler always gets valid
- * (last-known-good) values even if no new packet has arrived.
- *
- * The ready flag is cleared so the caller can detect staleness if needed.
- *
- * Parameters:
- *   outCh0   receives mw_rxCh0 — speed ref raw count as float
- *   outCh1   receives mw_rxCh1 — control word as float
- *
- * Returns true always (last-known-good semantics).
- */
+* mw_am13x_serial_GetRxData — copy last decoded RX packet to caller buffers.
+*
+* Always writes the last received values regardless of mw_rxDataReady.
+* This ensures the Simulink generated IRQ handler always gets valid
+* (last-known-good) values even if no new packet has arrived.
+*
+* The ready flag is cleared so the caller can detect staleness if needed.
+*
+* Parameters:
+*   outCh0   receives mw_rxCh0 — speed ref raw count as float
+*   outCh1   receives mw_rxCh1 — control word as float
+*
+* Returns true always (last-known-good semantics).
+*/
 bool mw_am13x_serial_GetRxData(float *outCh0, float *outCh1)
 {
     if ((outCh0 != NULL) && (outCh1 != NULL))
@@ -311,28 +311,28 @@ bool mw_am13x_serial_GetRxData(float *outCh0, float *outCh1)
 }
 
 /* =============================================================================
- * HAL Callbacks — called by Uart_Hal_InterruptHandler inside the IRQ handler
- * =============================================================================*/
+* HAL Callbacks — called by Uart_Hal_InterruptHandler inside the IRQ handler
+* =============================================================================*/
 
 /**
- * Uart_Hal_RxCompleteCallback — decode received packet and re-arm for next.
- *
- * Called synchronously from Uart_Hal_InterruptHandler() which is itself
- * called at the top of MW_SERIAL_RX_UC_IRQ_HANDLER (defined in the
- * Simulink generated .c file).
- *
- * Packet decode:
- *   raw0 (int16_t cast) → mw_rxCh0 : speed reference raw count
- *   raw1 (uint16_t)     → mw_rxCh1 : control word
- *     The Simulink generated code then applies its own scaling:
- *       speedRef = (float)(int16_t)HALRx_o1 * 0.000244140625f * 4107.0f
- *       Debug_signals = (HALRx_o2 & 0xF0) >> 4
- *       Start = HALRx_o2 & 0x01
- *
- * On partial packet (LTOUT mid-transfer): drain FIFO and discard.
- * On zero bytes (idle timeout with LTOUT somehow re-enabled): ignore.
- * Always re-arms after any callback to keep the receiver live.
- */
+* Uart_Hal_RxCompleteCallback — decode received packet and re-arm for next.
+*
+* Called synchronously from Uart_Hal_InterruptHandler() which is itself
+* called at the top of MW_SERIAL_RX_UC_IRQ_HANDLER (defined in the
+* Simulink generated .c file).
+*
+* Packet decode:
+*   raw0 (int16_t cast) → mw_rxCh0 : speed reference raw count
+*   raw1 (uint16_t)     → mw_rxCh1 : control word
+*     The Simulink generated code then applies its own scaling:
+*       speedRef = (float)(int16_t)HALRx_o1 * 0.000244140625f * 4107.0f
+*       Debug_signals = (HALRx_o2 & 0xF0) >> 4
+*       Start = HALRx_o2 & 0x01
+*
+* On partial packet (LTOUT mid-transfer): drain FIFO and discard.
+* On zero bytes (idle timeout with LTOUT somehow re-enabled): ignore.
+* Always re-arms after any callback to keep the receiver live.
+*/
 void Uart_Hal_RxCompleteCallback(Uart_Hal_InstanceType *instancePtr,
                                  Uart_Hal_RxStatusType *statusPtr,
                                  void *userArgsPtr)
@@ -372,11 +372,11 @@ void Uart_Hal_RxCompleteCallback(Uart_Hal_InstanceType *instancePtr,
 }
 
 /**
- * Uart_Hal_TxCompleteCallback — TX complete notification (unused).
- *
- * TX uses polling mode (Uart_Hal_TxPolling) so this callback is never
- * invoked. Provided as required by the HAL interface.
- */
+* Uart_Hal_TxCompleteCallback — TX complete notification (unused).
+*
+* TX uses polling mode (Uart_Hal_TxPolling) so this callback is never
+* invoked. Provided as required by the HAL interface.
+*/
 void Uart_Hal_TxCompleteCallback(Uart_Hal_InstanceType *instancePtr,
                                  Uart_Hal_TxStatusType *statusPtr,
                                  void *userArgsPtr)

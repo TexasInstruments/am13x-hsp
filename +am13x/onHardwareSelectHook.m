@@ -52,14 +52,14 @@ set_param(hCS, 'MaxIdLength', 256);
 % Set default SysConfig file if not already set
 try
     currentSyscfgPath = codertarget.data.getParameterValue(hCS, 'SysConfig.ProjectFile');
-    
+
     % Check if SysConfig path is not set or is the placeholder
     if isempty(currentSyscfgPath) || startsWith(currentSyscfgPath, '<')
         % Get the path to the default.syscfg file
         % The file is located at: <support_package_root>/examples/default.syscfg
         targetRoot = am13x.getTargetRoot();
         defaultSyscfgPath = fullfile(targetRoot, 'examples', 'default.syscfg');
-        
+
         % Verify the default file exists
         if exist(defaultSyscfgPath, 'file')
             % Set the default SysConfig file path

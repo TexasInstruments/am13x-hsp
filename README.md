@@ -28,6 +28,7 @@ Design models in Simulink, generate code using Embedded Coder, and run the execu
 **Supported Toolchains:**
 - TI ARM Clang
 - IAR
+- ARM GNU Compiler Collection (GCC)
 
 ## Supported Devices
 
@@ -39,13 +40,14 @@ Design models in Simulink, generate code using Embedded Coder, and run the execu
 
 | # | Name | Version | Download Links |
 |---|------|---------|----------------|
-| 1 | Code Composer Studio | 20.5.0 | https://www.ti.com/tool/download/CCSTUDIO/20.5.0 |
-| 2 | TI-ARM-CLANG compiler | v4.0.4LTS | Included with CCS (e.g., ccs2050\ccs\tools\compiler\ti-cgt-armllvm_4.0.4.LTS) |
-| 3 | IAR Embedded Workbench for Arm | 9.70.1 | https://updates.iar.com/?product=EWARM<br>[Patch](https://netstorage.iar.com/FileStore/STANDARD/001/004/200/ti_patch_AM13E230x_2_20260304.zip) if EWARM v9.70 or lesser |
-| 4 | AM13E2X-SDK | 26_00_00_06 | https://www.ti.com/tool/download/AM13E2X-SDK/26.00.00.06.STS |
-| 5 | TI System Configuration Tool | 1.27.0 | https://www.ti.com/tool/download/SYSCONFIG/1.27.0.4565 |
-| 6 | MATLAB | R2025b or higher | https://www.mathworks.com/downloads |
-| 7 | MinGW-w64 | 8.1+ (R2025b)<br>14.2+ (R2026a) | https://in.mathworks.com/matlabcentral/fileexchange/52848-matlab-support-for-mingw-w64-c-c-fortran-compiler |
+| 1 | Code Composer Studio | 21.0.0 | https://www.ti.com/tool/download/CCSTUDIO/21.0.0 |
+| 2 | TI-ARM-CLANG compiler | v5.1.1.LTS | Included with CCS (e.g., ccs2100\ccs\tools\compiler\ti-cgt-armllvm_5.1.1.LTS) |
+| 3 | ARM GNU Compiler Collection | 15.2.rel1 | https://developer.arm.com/-/media/Files/downloads/gnu/15.2.rel1/binrel/arm-gnu-toolchain-15.2.rel1-mingw-w64-x86_64-arm-none-eabi.zip |
+| 4 | IAR Embedded Workbench for Arm | 9.70.1 | https://updates.iar.com/?product=EWARM<br>[Patch](https://netstorage.iar.com/FileStore/STANDARD/001/004/200/ti_patch_AM13E230x_2_20260304.zip) if EWARM v9.70 or lesser |
+| 5 | AM13E2X-SDK | 26_01_00 | https://dr-download.ti.com/software-development/software-development-kit-sdk/MD-RnlgGIB5Yq/26.01.00.03.STS/am13e230x_sdk_26_01_00_03_STS-windows-x64-installer.exe |
+| 6 | TI System Configuration Tool | 1.28.0 | https://www.ti.com/tool/download/SYSCONFIG/1.28.0.4712 |
+| 7 | MATLAB | R2024b or higher | https://www.mathworks.com/downloads |
+| 8 | MinGW-w64 | 8.1+ (R2025b)<br>14.2+ (R2026a) | https://in.mathworks.com/matlabcentral/fileexchange/52848-matlab-support-for-mingw-w64-c-c-fortran-compiler |
 
 **Note:** SysConfig/Syscfg will be used as an alias for TI System Configuration Tool in documentation.
 
@@ -53,26 +55,25 @@ Design models in Simulink, generate code using Embedded Coder, and run the execu
 
 1. **Install Prerequisites:**
 
-   **Code Composer Studio 20.5.0:**
-   - Download CCS_20.5.0.00028_win.zip from https://www.ti.com/tool/download/CCSTUDIO
-   - Extract and run `ccs_setup_20.5.0.00028.exe`
-   - Use Installation Directory: `C:\ti\ccs2050`
+   **Code Composer Studio 21.0.0:**
+   - Download CCS_21.0.0.00014_win.zip from https://www.ti.com/tool/download/CCSTUDIO
+   - Extract and run `ccs_setup_21.0.0.00014.exe`
+   - Use Installation Directory: `C:\ti\ccs2100`
    - Select Components: 'AM13x Arm-based microcontrollers'
    - Complete installation (approx. 10 mins)
 
    **AM13E2X SDK:**
-   - Download `am13e230x_sdk_26_00_00_06_STS-windows-x64-installer.exe` from https://www.ti.com/tool/download/AM13E2X-SDK/26.00.00.06.STS
+   - Download `am13e230x_sdk_26_01_00_03_STS-windows-x64-installer.exe` from https://dr-download.ti.com/software-development/software-development-kit-sdk/MD-RnlgGIB5Yq/26.01.00.03.STS/am13e230x_sdk_26_01_00_03_STS-windows-x64-installer.exe
    - Run installer with Installation Directory: `C:\ti`
    - Complete installation (approx. 5 mins)
 
    **TI System Configuration Tool:**
-   - Download `sysconfig-1.27.0_4565-setup.exe` from https://www.ti.com/tool/download/SYSCONFIG/1.27.0.4565
+   - Download `sysconfig-1.28.0_4712-setup.exe` from https://www.ti.com/tool/download/SYSCONFIG/1.28.0.4712
    - Run installer with Installation Directory: `C:\ti`
 
    **MATLAB/Simulink:**
-   - Install R2025b or higher with: MATLAB Coder, Simulink Coder, Embedded Coder
+   - Install R2024b or higher with: MATLAB Coder, Simulink Coder, Embedded Coder
    - Optional: Motor Control Blockset, Simscape, Simscape Electrical
-   - Required: Embedded Coder Support Package for ARM Cortex-M Processors
    - Required: MinGW-w64 (for MEX compiler and make utility)
 
 2. **Download HSP Package:**
@@ -161,7 +162,6 @@ Please refer to the LICENSE file included with this package.
 ## Contributions
 
 Please refer to the CONTRIBUTING file included with this package.
-
 
 ---
 ## Developer Resources

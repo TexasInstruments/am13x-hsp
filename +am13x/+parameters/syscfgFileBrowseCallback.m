@@ -37,59 +37,59 @@ function syscfgFileBrowseCallback(hObj, ~, ~, ~)
 %  (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 %  OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-    % Define file filter
-    fileFilter = {'*.syscfg', 'SysConfig Files (*.syscfg)'; ...
-                  '*.*', 'All Files (*.*)'};
-    dialogTitle = 'Select SysConfig Project File';
+% Define file filter
+fileFilter = {'*.syscfg', 'SysConfig Files (*.syscfg)'; ...
+    '*.*', 'All Files (*.*)'};
+dialogTitle = 'Select SysConfig Project File';
 
-    % Get config set from hObj
-    cs = hObj.getConfigSet;
+% Get config set from hObj
+cs = hObj.getConfigSet;
 
-    % Get current path for initial directory
-    initialDir = pwd;
-    try
-        currentPath = codertarget.data.getParameterValue(cs, 'SysConfig.ProjectFile');
-        if ~isempty(currentPath) && ~startsWith(currentPath, '<')
-            [pathDir, ~, ~] = fileparts(currentPath);
-            if ~isempty(pathDir) && exist(pathDir, 'dir')
-                initialDir = pathDir;
-            end
+% Get current path for initial directory
+initialDir = pwd;
+try
+    currentPath = codertarget.data.getParameterValue(cs, 'SysConfig.ProjectFile');
+    if ~isempty(currentPath) && ~startsWith(currentPath, '<')
+        [pathDir, ~, ~] = fileparts(currentPath);
+        if ~isempty(pathDir) && exist(pathDir, 'dir')
+            initialDir = pathDir;
         end
-    catch
-        % Use pwd
     end
+catch
+    % Use pwd
+end
 
-    % Open file browser
-    prevDir = pwd;
-    cd(initialDir);
-    [fileName, filePath] = uigetfile(fileFilter, dialogTitle);
-    cd(prevDir);
+% Open file browser
+prevDir = pwd;
+cd(initialDir);
+[fileName, filePath] = uigetfile(fileFilter, dialogTitle);
+cd(prevDir);
 
-    % User cancelled
-    if isequal(fileName, 0) || isequal(filePath, 0)
-        return;
-    end
+% User cancelled
+if isequal(fileName, 0) || isequal(filePath, 0)
+    return;
+end
 
-    % Full path
-    fullFilePath = fullfile(filePath, fileName);
+% Full path
+fullFilePath = fullfile(filePath, fileName);
 
-    % Validate file exists
-    if ~exist(fullFilePath, 'file')
-        errordlg(sprintf('Selected file does not exist:\n%s', fullFilePath), ...
-                 'File Not Found', 'modal');
-        return;
-    end
+% Validate file exists
+if ~exist(fullFilePath, 'file')
+    errordlg(sprintf('Selected file does not exist:\n%s', fullFilePath), ...
+        'File Not Found', 'modal');
+    return;
+end
 
-    % Validate extension
-    [~, ~, ext] = fileparts(fullFilePath);
-    if ~strcmpi(ext, '.syscfg')
-        warndlg(sprintf('File does not have .syscfg extension:\n%s', fullFilePath), ...
-                'Warning', 'modal');
-    end
+% Validate extension
+[~, ~, ext] = fileparts(fullFilePath);
+if ~strcmpi(ext, '.syscfg')
+    warndlg(sprintf('File does not have .syscfg extension:\n%s', fullFilePath), ...
+        'Warning', 'modal');
+end
 
-    % Set the value using codertarget.data.setParameterValue
-    codertarget.data.setParameterValue(cs, 'SysConfig.ProjectFile', fullFilePath);
+% Set the value using codertarget.data.setParameterValue
+codertarget.data.setParameterValue(cs, 'SysConfig.ProjectFile', fullFilePath);
 
-    fprintf('[OK] SysConfig file selected: %s\n', fullFilePath);
+fprintf('[OK] SysConfig file selected: %s\n', fullFilePath);
 
 end

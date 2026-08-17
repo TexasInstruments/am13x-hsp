@@ -51,88 +51,88 @@ function resolvedPath = resolveSyscfgPath(syscfgPath, modelName)
 %  (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 %  OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-    % Validate inputs
-    if nargin < 2
-        error('am13x:resolveSyscfgPath:MissingInput', ...
-              'Both syscfgPath and modelName are required.');
+% Validate inputs
+if nargin < 2
+    error('am13x:resolveSyscfgPath:MissingInput', ...
+        'Both syscfgPath and modelName are required.');
+end
+
+% Convert to char if string
+if isstring(syscfgPath)
+    syscfgPath = char(syscfgPath);
+end
+if isstring(modelName)
+    modelName = char(modelName);
+end
+
+% Return empty or placeholder paths as-is
+if isempty(syscfgPath) || startsWith(syscfgPath, '<')
+    resolvedPath = syscfgPath;
+    return;
+end
+
+% Absolute path: starts with drive letter (C:)
+isAbsolute = false;
+if (length(syscfgPath) >= 2 && syscfgPath(2) == ':')
+    isAbsolute = true;
+end
+
+% If absolute, return as-is
+if isAbsolute
+    resolvedPath = syscfgPath;
+    return;
+end
+
+% Path is relative - resolve relative to .slx file directory
+fprintf('[INFO] Path is not absolute, using relative path: %s\n', syscfgPath);
+
+% Get the .slx file location using the same approach as generateSyscfgFiles
+try
+    slxFile = get_param(modelName, 'FileName');
+catch
+    error('am13x:resolveSyscfgPath:ModelNotFound', ...
+        'Could not determine model file location for "%s". Unable to resolve relative path: %s', ...
+        modelName, syscfgPath);
+end
+
+% Determine the model directory (where the .slx file is located)
+if ~isempty(slxFile)
+    [modelDir, ~, ~] = fileparts(slxFile);
+    fprintf('[INFO] Model directory: %s\n', modelDir);
+else
+    error('am13x:resolveSyscfgPath:ModelNotFound', ...
+        'Could not determine model directory for "%s". Unable to resolve relative path: %s', ...
+        modelName, syscfgPath);
+end
+
+% Resolve the relative path
+resolvedPath = fullfile(modelDir, syscfgPath);
+
+% Normalize the path (resolve ./ and ../) without using Java
+% Use what() to get the canonical path on Windows
+try
+    % Get file info which returns canonical path
+    [fPath, fName, fExt] = fileparts(resolvedPath);
+    if exist(fPath, 'dir')
+        % Change to the directory to get its canonical path
+        currentDir = pwd;
+        cd(fPath);
+        canonicalDir = pwd;
+        cd(currentDir);
+        resolvedPath = fullfile(canonicalDir, [fName, fExt]);
     end
+catch
+    % If the above fails, keep the fullfile result
+    % This handles cases where the directory doesn't exist yet
+end
 
-    % Convert to char if string
-    if isstring(syscfgPath)
-        syscfgPath = char(syscfgPath);
-    end
-    if isstring(modelName)
-        modelName = char(modelName);
-    end
+fprintf('[INFO] Resolved to: %s\n', resolvedPath);
 
-    % Return empty or placeholder paths as-is
-    if isempty(syscfgPath) || startsWith(syscfgPath, '<')
-        resolvedPath = syscfgPath;
-        return;
-    end
-
-    % Absolute path: starts with drive letter (C:)
-    isAbsolute = false;
-    if (length(syscfgPath) >= 2 && syscfgPath(2) == ':')
-        isAbsolute = true;
-    end
-
-    % If absolute, return as-is
-    if isAbsolute
-        resolvedPath = syscfgPath;
-        return;
-    end
-
-    % Path is relative - resolve relative to .slx file directory
-    fprintf('[INFO] Path is not absolute, using relative path: %s\n', syscfgPath);
-
-    % Get the .slx file location using the same approach as generateSyscfgFiles
-    try
-        slxFile = get_param(modelName, 'FileName');
-    catch
-        error('am13x:resolveSyscfgPath:ModelNotFound', ...
-              'Could not determine model file location for "%s". Unable to resolve relative path: %s', ...
-              modelName, syscfgPath);
-    end
-
-    % Determine the model directory (where the .slx file is located)
-    if ~isempty(slxFile)
-        [modelDir, ~, ~] = fileparts(slxFile);
-        fprintf('[INFO] Model directory: %s\n', modelDir);
-    else
-        error('am13x:resolveSyscfgPath:ModelNotFound', ...
-              'Could not determine model directory for "%s". Unable to resolve relative path: %s', ...
-              modelName, syscfgPath);
-    end
-
-    % Resolve the relative path
-    resolvedPath = fullfile(modelDir, syscfgPath);
-
-    % Normalize the path (resolve ./ and ../) without using Java
-    % Use what() to get the canonical path on Windows
-    try
-        % Get file info which returns canonical path
-        [fPath, fName, fExt] = fileparts(resolvedPath);
-        if exist(fPath, 'dir')
-            % Change to the directory to get its canonical path
-            currentDir = pwd;
-            cd(fPath);
-            canonicalDir = pwd;
-            cd(currentDir);
-            resolvedPath = fullfile(canonicalDir, [fName, fExt]);
-        end
-    catch
-        % If the above fails, keep the fullfile result
-        % This handles cases where the directory doesn't exist yet
-    end
-
-    fprintf('[INFO] Resolved to: %s\n', resolvedPath);
-
-    % Validate that the resolved file exists
-    if ~exist(resolvedPath, 'file')
-        error('am13x:resolveSyscfgPath:FileNotFound', ...
-              'SysConfig file does not exist at resolved path:\n  Relative path: %s\n  Model directory: %s\n  Resolved path: %s', ...
-              syscfgPath, modelDir, resolvedPath);
-    end
+% Validate that the resolved file exists
+if ~exist(resolvedPath, 'file')
+    error('am13x:resolveSyscfgPath:FileNotFound', ...
+        'SysConfig file does not exist at resolved path:\n  Relative path: %s\n  Model directory: %s\n  Resolved path: %s', ...
+        syscfgPath, modelDir, resolvedPath);
+end
 
 end

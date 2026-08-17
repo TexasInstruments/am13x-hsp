@@ -31,6 +31,6 @@ function value = getSerialPortForXCP(hCS)
 %  (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 %  OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-    value = am13x.parameters.getSerialPort(hCS);
-    value = regexprep(value, 'COM', '');
+value = am13x.parameters.getSerialPort(hCS);
+value = regexprep(value, 'COM', '');
 end

@@ -10,6 +10,7 @@
     <IncludePaths>$(COM_TI_AM13E230X_SDK_INSTALL_DIR)/source/arch/include</IncludePaths>
     <IncludePaths>$(COM_TI_AM13E230X_SDK_INSTALL_DIR)/source/arch/m33/include</IncludePaths>
     <IncludePaths>$(COM_TI_AM13E230X_SDK_INSTALL_DIR)/ti_sdk_config/am13e230x/default/arch_cfg</IncludePaths>
+    <IncludePaths>$(COM_TI_AM13E230X_SDK_INSTALL_DIR)/ti_sdk_config/am13e230x/default/arch_cfg/m33</IncludePaths>
     <IncludePaths>$(COM_TI_AM13E230X_SDK_INSTALL_DIR)/source/cmsis/Core/Include</IncludePaths>
     <IncludePaths>$(COM_TI_AM13E230X_SDK_INSTALL_DIR)/source/driverlib/am13e230x</IncludePaths>
     <IncludePaths>$(COM_TI_AM13E230X_SDK_INSTALL_DIR)/source/utils/log/include</IncludePaths>

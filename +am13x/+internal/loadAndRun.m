@@ -59,7 +59,7 @@ if isempty(ccsRoot)
     error('CCSROOT environment variable is not set, re-run the setup script');
 end
 
-% Get CCS scripting tool path E.g., C:\ti\ccs2050\ccs\scripting
+% Get CCS scripting tool path E.g., C:\ti\ccs2100\ccs\scripting
 ccsScriptingPath = fullfile(ccsRoot, 'ccs', 'scripting');
 ccsScriptingTool = fullfile(ccsScriptingPath, 'run.bat');
 ccsScriptingTool = strrep(ccsScriptingTool,'\', '/');
@@ -74,12 +74,12 @@ end
 %   args[0] = node executable        (managed internally by run.bat)
 %   args[1] = launcher shim           (managed internally by run.bat)
 %   args[2] = openSession.js path     (the script being executed)
-%   args[3] = CCS root path           e.g. C:/ti/ccs2050
+%   args[3] = CCS root path           e.g. C:/ti/ccs2100
 %   args[4] = ccxml file path         e.g. C:/.../AM13E2X.ccxml
 %   args[5] = core architecture       e.g. CORTEX_M33
 %   args[6] = application binary path e.g. C:/.../model.out
 %
-% E.g.: run.bat openSession.js 'C:/ti/ccs2050' 'C:/.../AM13E2X.ccxml' 'CORTEX_M33' 'model.out'
+% E.g.: run.bat openSession.js 'C:/ti/ccs2100' 'C:/.../AM13E2X.ccxml' 'CORTEX_M33' 'model.out'
 
 % args[2]: Get deployer javascript file path
 deployerJS = fullfile(this_dir, 'openSession.js');

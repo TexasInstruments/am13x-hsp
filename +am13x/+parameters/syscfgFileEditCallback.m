@@ -37,26 +37,26 @@ function syscfgFileEditCallback(hObj, hDlg, tag, ~)
 %  (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 %  OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-    % Get the new value from dialog
-    newVal = hDlg.getWidgetValue(tag);
+% Get the new value from dialog
+newVal = hDlg.getWidgetValue(tag);
 
-    % Skip if empty or placeholder
-    if isempty(newVal) || startsWith(newVal, '<')
-        return;
-    end
+% Skip if empty or placeholder
+if isempty(newVal) || startsWith(newVal, '<')
+    return;
+end
 
-    % Validate input
-    validateattributes(newVal, {'char'}, {'nonempty', 'row'}, '', 'SyscfgFilePath');
+% Validate input
+validateattributes(newVal, {'char'}, {'nonempty', 'row'}, '', 'SyscfgFilePath');
 
-    % Get config set and set the value
-    cs = hObj.getConfigSet;
-    codertarget.data.setParameterValue(cs, 'SysConfig.ProjectFile', newVal);
+% Get config set and set the value
+cs = hObj.getConfigSet;
+codertarget.data.setParameterValue(cs, 'SysConfig.ProjectFile', newVal);
 
-    % Warn if file doesn't exist
-    if ~exist(newVal, 'file')
-        fprintf('[WARN] SysConfig file not found: %s\n', newVal);
-    else
-        fprintf('[OK] SysConfig file path set: %s\n', newVal);
-    end
+% Warn if file doesn't exist
+if ~exist(newVal, 'file')
+    fprintf('[WARN] SysConfig file not found: %s\n', newVal);
+else
+    fprintf('[OK] SysConfig file path set: %s\n', newVal);
+end
 
 end

@@ -42,25 +42,25 @@ function setSerialBaud(~, hDlg, tag, ~)
 %  (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 %  OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-    % Get the new value from dialog
-    newVal = hDlg.getWidgetValue(tag);
+% Get the new value from dialog
+newVal = hDlg.getWidgetValue(tag);
 
-    % Skip if empty
-    if isempty(newVal)
-        return;
-    end
+% Skip if empty
+if isempty(newVal)
+    return;
+end
 
-    % Convert to string if numeric
-    if isnumeric(newVal)
-        newVal = num2str(newVal);
-    end
+% Convert to string if numeric
+if isnumeric(newVal)
+    newVal = num2str(newVal);
+end
 
-    % Validate input
-    validateattributes(newVal, {'char'}, {'nonempty', 'row'}, '', 'Baud');
+% Validate input
+validateattributes(newVal, {'char'}, {'nonempty', 'row'}, '', 'Baud');
 
-    % Set the preference
-    setpref('AM13xPILpref', 'Baud', newVal);
+% Set the preference
+setpref('AM13xPILpref', 'Baud', newVal);
 
-    fprintf('[OK] Baud rate set: %s\n', newVal);
+fprintf('[OK] Baud rate set: %s\n', newVal);
 
 end

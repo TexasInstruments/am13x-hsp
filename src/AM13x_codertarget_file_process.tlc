@@ -59,28 +59,11 @@
 
 %if ISEQUAL(RTOS, "Baremetal")
     %include "codertarget_bareboard.tlc"
-    %if ISEQUAL(ISESBENABLED, TLC_TRUE) && ISEQUAL(ISTSKMGRFOUND, TLC_TRUE)
-        %include "socb_utils.tlc"
-        %include "socb_mainwithoutOS.tlc"
-        %include "socb_multiratemultitasking.tlc"
-        %include "socb_multiratesingletasking.tlc"
-    %else
-        %include "codertarget_mainwithoutOS.tlc"
-        %include "codertarget_multiratemultitasking.tlc"
-        %include "codertarget_multiratesingletasking.tlc"
-    %endif
-%else
-    %include "codertarget_OS.tlc"
-    %if ISEQUAL(ISESBENABLED, TLC_TRUE) && ISEQUAL(ISTSKMGRFOUND, TLC_TRUE)
-        %include "socb_mainOS.tlc"
-        %include "socb_multiratemultitaskingOS.tlc"
-        %include "socb_multiratesingletaskingOS.tlc"
-    %else
-        %include "AM13x_codertarget_mainOS.tlc"
-        %include "codertarget_multiratemultitaskingOS.tlc"
-        %include "codertarget_multiratesingletaskingOS.tlc"
-    %endif
+    %include "codertarget_mainwithoutOS.tlc"
+    %include "codertarget_multiratemultitasking.tlc"
+    %include "codertarget_multiratesingletasking.tlc"
 %endif
+
 %include "codertarget_singleratesingletasking.tlc"
 %include "codertarget_utils.tlc"
 
@@ -95,31 +78,6 @@
     %if ISEQUAL(tgt, [])
         %assign ::ISCODERTARGET = 0
         %assign tgt = "unknown target"
-    %elseif ISEQUAL(tgt, "IBIS_AMI")
-        %assign TGT_ROOT = FEVAL("codertarget.target.getTargetFolder", tgt)
-        %assign SERDESTLCDIR = FULLFILE(TGT_ROOT, "tlc_c")
-        %addincludepath SERDESTLCDIR
-        %include "ibis_ami_file_process.tlc"
-    %elseif (ISEQUAL(tgt, "TI C2000") || ISEQUAL(tgt, "Texas Instruments C2000 Concerto")) && ISEQUAL(CompiledModel.ConfigSet.ProdHWDeviceType, "Texas Instruments->C2000")
-        %assign ML_ROOT = FEVAL("matlabroot")
-        %assign TGT_ROOT = FEVAL("codertarget.target.getTargetFolder", "TI C2000")
-        %assign TGT_ROOT = FULLFILE(TGT_ROOT, "tlc_c")
-        %addincludepath TGT_ROOT
-        %assign OLDTGTLIB_ROOT = FULLFILE(ML_ROOT, "toolbox", "idelink", "extensions", "ticcs", "c2000")
-        %addincludepath OLDTGTLIB_ROOT
-        %include "tic2000_compatibility.tlc"
-        %if ISEQUAL(IRInfo.sysinfo.tgtPrefs.chipInfo.subFamily, "281x")
-            %include "ti_c281x_csl.tlc"
-        %else
-            %include "ti_c280x_csl.tlc"
-        %endif
-    %elseif (ISEQUAL(tgt, "TI C2000 SOC")) && ISEQUAL(CompiledModel.ConfigSet.ProdHWDeviceType, "Texas Instruments->C2000")
-        %assign ML_ROOT = FEVAL("matlabroot")
-        %assign TGT_ROOT = FEVAL("codertarget.target.getTargetFolder", "TI C2000 SOC")
-        %assign TGT_ROOT = FULLFILE(TGT_ROOT, "tlc_c")
-        %addincludepath TGT_ROOT
-        %include "tic2000_compatibility.tlc"
-        %include "ti_c280x_csl.tlc"
     %endif
 %else
     %assign ::ISCODERTARGET = 0

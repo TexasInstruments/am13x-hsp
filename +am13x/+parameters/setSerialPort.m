@@ -42,20 +42,20 @@ function setSerialPort(~, hDlg, tag, ~)
 %  (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 %  OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-    % Get the new value from dialog
-    newVal = hDlg.getWidgetValue(tag);
+% Get the new value from dialog
+newVal = hDlg.getWidgetValue(tag);
 
-    % Skip if empty
-    if isempty(newVal)
-        return;
-    end
+% Skip if empty
+if isempty(newVal)
+    return;
+end
 
-    % Validate input
-    validateattributes(newVal, {'char'}, {'nonempty', 'row'}, '', 'COMport');
+% Validate input
+validateattributes(newVal, {'char'}, {'nonempty', 'row'}, '', 'COMport');
 
-    % Set the preference
-    setpref('AM13xPILpref', 'COMport', newVal);
+% Set the preference
+setpref('AM13xPILpref', 'COMport', newVal);
 
-    fprintf('[OK] COM port set: %s\n', newVal);
+fprintf('[OK] COM port set: %s\n', newVal);
 
 end

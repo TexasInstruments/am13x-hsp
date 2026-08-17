@@ -4,6 +4,7 @@ function rtwTargetInfo(tr)
 % Registers toolchains for:
 %   - TI ARM Clang Compiler
 %   - IAR ARM Compiler
+%   - GCC ARM Compiler
 
 %  Copyright (C) 2025-2026 Texas Instruments Incorporated
 %
@@ -64,6 +65,17 @@ if strcmpi(platformArch, 'win64')
     config(end).Alias               = 'IAR ARM Compiler AM13x | gmake';
     config(end).TargetHWDeviceType  = {'*'};
     config(end).FileName            = fullfile(toolsDir, 'iar_arm_gmake_win64_AM13X.mat');
+    config(end).Platform            = {'win64'};
+end
+
+% =========================================================================
+% GCC ARM Toolchain Registration
+% =========================================================================
+if strcmpi(platformArch, 'win64')
+    config(end+1).Name              = 'GCC ARM Compiler AM13x | gmake';
+    config(end).Alias               = 'GCC ARM Compiler AM13x | gmake';
+    config(end).TargetHWDeviceType  = {'*'};
+    config(end).FileName            = fullfile(toolsDir, 'gcc_arm_gmake_win64_AM13X.mat');
     config(end).Platform            = {'win64'};
 end
 

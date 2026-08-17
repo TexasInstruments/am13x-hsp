@@ -40,5 +40,5 @@ function value = getSerialBaud(~, ~, ~, ~)
 %  OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
-    value = getpref('AM13xPILpref', 'Baud');
+value = getpref('AM13xPILpref', 'Baud');
 end

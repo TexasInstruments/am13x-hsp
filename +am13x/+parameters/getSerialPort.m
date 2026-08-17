@@ -42,5 +42,5 @@ function value = getSerialPort(~, ~, ~, ~)
 %  (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 %  OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-    value = getpref('AM13xPILpref', 'COMport');
+value = getpref('AM13xPILpref', 'COMport');
 end

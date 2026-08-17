@@ -6,7 +6,7 @@
   <targetinitializationcall>/* Device_Init enables interrupt, disable here to avoid firing interrupts early during peripheral initialization */</targetinitializationcall>
   <targetinitializationcall>__disable_irq()</targetinitializationcall>
   <targetinitializationcall>SYSCFG_DL_init()</targetinitializationcall>
-  <globalinterruptenablecall>__enable_irq();/* Enable interrupt after peripheral initialization */</globalinterruptenablecall>
+  <globalinterruptenablecall>__enable_irq();/* Enable interupt after perihperal initialization */</globalinterruptenablecall>
   <pilinfo>
     <Name>PIL on Serial</Name>
     <Transport AvailableBaudrates="115200" AvailableCOMPorts="COM1" Baudrate="115200" COMPort="COM1" Type="serial">
@@ -17,7 +17,7 @@
   <includefile>am13x_main.h</includefile>
   <needsmainfcn>true</needsmainfcn>
   <mainfcnsignature>int main(int argc, char **argv)</mainfcnsignature>
-  <token Name="ARMCORTEXM_ROOT_DIR" Value="matlabshared.target.am13x.getReferenceTargetRootFolder"/>
+    <token Name="ARMCORTEXM_ROOT_DIR" Value="matlabshared.target.am13x.getReferenceTargetRootFolder"/>
   <onhardwareselecthook>am13x.onHardwareSelectHook</onhardwareselecthook>
   <onaftercodegenhook>am13x.onAfterCodegenHook</onaftercodegenhook>
   <profiler BufferName="profilingData" DataLength="50" InstantPrint="0" PrintData="1" StoreCoreId="1" TimerDataType="uint32" TimerReadFcn="profileReadTimer" TimerTicksPerS="1000000000" TimerUpcounting="1">
@@ -61,4 +61,5 @@
   </externalmodeinfo>
   <buildconfigurationinfofile>$(TARGET_ROOT)/registry/attributes/AM13XDebugBuildConfiguration.xml</buildconfigurationinfofile>
   <buildconfigurationinfofile>$(TARGET_ROOT)/registry/attributes/AM13XIARDebugBuildConfiguration.xml</buildconfigurationinfofile>
+  <buildconfigurationinfofile>$(TARGET_ROOT)/registry/attributes/AM13XGCCDebugBuildConfiguration.xml</buildconfigurationinfofile>
 </productinfo>

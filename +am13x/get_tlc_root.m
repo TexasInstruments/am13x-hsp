@@ -29,5 +29,5 @@ function root = get_tlc_root()
 %  (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 %  OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-	root = fullfile(am13x.getTargetRoot,'src');
+root = fullfile(am13x.getTargetRoot,'src');
 end

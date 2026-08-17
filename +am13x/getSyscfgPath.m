@@ -48,43 +48,43 @@ function syscfgPath = getSyscfgPath(modelName)
 %  (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 %  OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-    % Validate input
-    if nargin < 1
-        error('am13x:getSyscfgPath:MissingInput', ...
-              'Model name is required. Usage: am1330x.getSyscfgPath(modelName)');
+% Validate input
+if nargin < 1
+    error('am13x:getSyscfgPath:MissingInput', ...
+        'Model name is required. Usage: am1330x.getSyscfgPath(modelName)');
+end
+
+% Convert to char if string
+if isstring(modelName)
+    modelName = char(modelName);
+end
+
+% Validate model name
+validateattributes(modelName, {'char'}, {'nonempty', 'row'}, ...
+    'getSyscfgPath', 'modelName');
+
+% Check if model is loaded
+if ~bdIsLoaded(modelName)
+    error('am13x:getSyscfgPath:ModelNotLoaded', ...
+        'Model "%s" is not loaded. Please load the model first.', modelName);
+end
+
+try
+    % Get the configuration set
+    cs = getActiveConfigSet(modelName);
+
+    % Get the SysConfig file path
+    syscfgPath = codertarget.data.getParameterValue(cs, 'SysConfig.ProjectFile');
+
+    % Return empty if placeholder or empty
+    if isempty(syscfgPath) || ~ischar(syscfgPath) || startsWith(syscfgPath, '<')
+        syscfgPath = '';
+        return;
     end
 
-    % Convert to char if string
-    if isstring(modelName)
-        modelName = char(modelName);
-    end
-
-    % Validate model name
-    validateattributes(modelName, {'char'}, {'nonempty', 'row'}, ...
-                      'getSyscfgPath', 'modelName');
-
-    % Check if model is loaded
-    if ~bdIsLoaded(modelName)
-        error('am13x:getSyscfgPath:ModelNotLoaded', ...
-              'Model "%s" is not loaded. Please load the model first.', modelName);
-    end
-
-    try
-        % Get the configuration set
-        cs = getActiveConfigSet(modelName);
-
-        % Get the SysConfig file path
-        syscfgPath = codertarget.data.getParameterValue(cs, 'SysConfig.ProjectFile');
-
-        % Return empty if placeholder or empty
-        if isempty(syscfgPath) || ~ischar(syscfgPath) || startsWith(syscfgPath, '<')
-            syscfgPath = '';
-            return;
-        end
-
-    catch ME
-        error('am13x:getSyscfgPath:RetrievalFailed', ...
-              'Failed to retrieve SysConfig path: %s', ME.message);
-    end
+catch ME
+    error('am13x:getSyscfgPath:RetrievalFailed', ...
+        'Failed to retrieve SysConfig path: %s', ME.message);
+end
 
 end

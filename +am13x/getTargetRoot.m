@@ -29,5 +29,5 @@ function root = getTargetRoot()
 %  (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 %  OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-	root = fileparts(strtok(mfilename('fullpath'), '+'));
+root = fileparts(strtok(mfilename('fullpath'), '+'));
 end

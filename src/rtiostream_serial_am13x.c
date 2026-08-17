@@ -9,36 +9,36 @@
 */
 
 /********************************************************************
- * Copyright (C) 2026 Texas Instruments Incorporated.
- *
- *  Redistribution and use in source and binary forms, with or without
- *  modification, are permitted provided that the following conditions
- *  are met:
- *
- *    Redistributions of source code must retain the above copyright
- *    notice, this list of conditions and the following disclaimer.
- *
- *    Redistributions in binary form must reproduce the above copyright
- *    notice, this list of conditions and the following disclaimer in the
- *    documentation and/or other materials provided with the
- *    distribution.
- *
- *    Neither the name of Texas Instruments Incorporated nor the names of
- *    its contributors may be used to endorse or promote products derived
- *    from this software without specific prior written permission.
- *
- *  THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
- *  "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
- *  LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
- *  A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
- *  OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
- *  SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
- *  LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
- *  DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
- *  THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
- *  (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
- *  OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
- *
+* Copyright (C) 2026 Texas Instruments Incorporated.
+*
+*  Redistribution and use in source and binary forms, with or without
+*  modification, are permitted provided that the following conditions
+*  are met:
+*
+*    Redistributions of source code must retain the above copyright
+*    notice, this list of conditions and the following disclaimer.
+*
+*    Redistributions in binary form must reproduce the above copyright
+*    notice, this list of conditions and the following disclaimer in the
+*    documentation and/or other materials provided with the
+*    distribution.
+*
+*    Neither the name of Texas Instruments Incorporated nor the names of
+*    its contributors may be used to endorse or promote products derived
+*    from this software without specific prior written permission.
+*
+*  THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+*  "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+*  LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+*  A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+*  OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+*  SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+*  LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+*  DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+*  THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+*  (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+*  OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+*
 */
 
 #include "rtiostream.h"
@@ -47,14 +47,18 @@
 #include "Uart_Hal.h"
 #include "arch_interrupt.h"
 #include "dl_gpio.h"
+#include "dl_unicommuart.h"
 /* SysConfig generated include */
 #include "ti_sdk_dl_config.h"
 /* STD includes */
 #include <stdbool.h>
 
-/* Buffer sizes in bytes */
-#define RTIO_STREAM_FIFO_SIZE 1028U
-#define RTIO_STREAM_HAL_RX_BUFFER_SIZE 8U
+/* Buffer sizes in bytes.
+* Ring buffer must hold data arriving between rtIOStreamRecv() calls.
+* PIL framework calls xilRun() in a tight loop so drain is frequent.
+* 1024 bytes provides sufficient headroom at all supported baud rates. */
+#define RTIO_STREAM_FIFO_SIZE          1024U
+#define RTIO_STREAM_HAL_RX_BUFFER_SIZE   8U
 
 /* UART pin configuration for E2 version */
 #define RTIO_STREAM_UART_INSTANCE       UC4_INST_PTR
@@ -139,7 +143,9 @@ static uint32_t rtioStream_RxBufferWrite(const uint8_t *dataPtr, uint32_t length
         availableSpace = (tail - head) - 1U;
     }
 
-    /* Only write if entire chunk fits, otherwise drop all to preserve packet integrity */
+    /* Only write if entire chunk fits — partial writes would corrupt
+    * PIL packet framing. With RTIO_STREAM_FIFO_SIZE large enough to
+    * hold the maximum burst, drops should never occur in practice. */
     if (availableSpace >= length)
     {
         while (bytesWritten < length)
@@ -178,7 +184,29 @@ static uint32_t rtioStream_RxBufferRead(uint8_t *dataPtr, uint32_t maxLength)
 
 static void rtioStream_StartHalRx(void)
 {
-    (void)Uart_Hal_RxInterrupt(&rtioStream_UartInstance, rtioStream_HalRxBuffer, RTIO_STREAM_HAL_RX_BUFFER_SIZE);
+    sint32 status;
+
+    /*
+    * Clear any stale LTOUT flag BEFORE arming the HAL RX transfer.
+    * Uart_Hal_RxInterrupt() only clears DL_UART_INTERRUPT_RX. A stale
+    * LTOUT pending at this point would fire the ISR immediately after
+    * we enable it below, with receivedBytes == 0, aborting the fresh
+    * transfer before any data arrives.
+    */
+    DL_UART_clearInterruptStatus(RTIO_STREAM_UART_INSTANCE, DL_UART_INTERRUPT_LTOUT);
+
+    status = Uart_Hal_RxInterrupt(&rtioStream_UartInstance,
+                                  rtioStream_HalRxBuffer,
+                                  RTIO_STREAM_HAL_RX_BUFFER_SIZE);
+    if (UART_HAL_ERROR_NONE == status)
+    {
+        /*
+        * The new UART HAL (v26.01) enables DL_UART_INTERRUPT_RX only.
+        * Also enable LTOUT so partial receives (fewer than
+        * RTIO_STREAM_HAL_RX_BUFFER_SIZE bytes) are flushed after the
+        * line goes idle*/
+        DL_UART_enableInterrupt(RTIO_STREAM_UART_INSTANCE, DL_UART_INTERRUPT_LTOUT);
+    }
 }
 
 /* ========================================================================== */
@@ -232,6 +260,13 @@ int rtIOStreamClose(int streamID)
 
     /* Abort any pending RX */
     (void)Uart_Hal_RxAbort(&rtioStream_UartInstance);
+
+    /*
+    * Uart_Hal_RxAbort() only disables DL_UART_INTERRUPT_RX.
+    * Manually disable LTOUT which was enabled by rtioStream_StartHalRx().
+    */
+    DL_UART_disableInterrupt(RTIO_STREAM_UART_INSTANCE, DL_UART_INTERRUPT_LTOUT);
+    DL_UART_clearInterruptStatus(RTIO_STREAM_UART_INSTANCE, DL_UART_INTERRUPT_LTOUT);
 
     /* Disable UART interrupt */
     Arch_Interrupt_Disable(RTIO_STREAM_UART_IRQn);
@@ -296,7 +331,50 @@ int rtIOStreamRecv(int streamID, void *buffer, size_t size, size_t *sizeTransfer
 
 void RTIO_STREAM_UART_IRQ_HANDLER(void)
 {
-    Uart_Hal_InterruptHandler(&rtioStream_UartInstance);
+    uint32_t pendingIntr;
+    uint32_t receivedBytes;
+
+    pendingIntr = DL_UART_getPendingInterrupt(RTIO_STREAM_UART_INSTANCE);
+
+    if (pendingIntr == DL_UART_IIDX_LTOUT)
+    {
+        /*
+        * Line timeout interrupt: the RX line went idle before the HAL
+        * buffer was full (partial receive). The new UARTL HAL (v26.01) has no LTOUT
+        * case in its interrupt handler so it would fall to default:break
+        * and silently ignore it — leaving RxCurrentState == RECEIVE and
+        * LTOUT still pending, which re-enters this handler immediately
+        * and locks the CPU in an infinite IRQ loop.
+        *
+        * Handle it here:
+        *  1. Disable and clear LTOUT so it stops firing.
+        *  2. Force the HAL state back to READY via RxAbort.
+        *  3. Push whatever bytes arrived into the ring buffer.
+        *  4. Re-arm for the next transfer.
+        */
+        DL_UART_disableInterrupt(RTIO_STREAM_UART_INSTANCE, DL_UART_INTERRUPT_LTOUT);
+        DL_UART_clearInterruptStatus(RTIO_STREAM_UART_INSTANCE, DL_UART_INTERRUPT_LTOUT);
+
+        receivedBytes = rtioStream_UartInstance.RxSizeInBytes -
+            rtioStream_UartInstance.RxRemainingSizeInBytes;
+
+        /* Reset HAL state to READY so the next RxInterrupt call succeeds */
+        (void)Uart_Hal_RxAbort(&rtioStream_UartInstance);
+
+        /* Forward any partially received bytes to the ring buffer */
+        if (receivedBytes > 0U)
+        {
+            (void)rtioStream_RxBufferWrite(rtioStream_HalRxBuffer, receivedBytes);
+        }
+
+        /* Re-arm RX + LTOUT for the next transfer */
+        rtioStream_StartHalRx();
+    }
+    else
+    {
+        /* All other interrupts (RX full buffer, TX, EOT) handled by HAL */
+        Uart_Hal_InterruptHandler(&rtioStream_UartInstance);
+    }
 }
 
 /* ========================================================================== */

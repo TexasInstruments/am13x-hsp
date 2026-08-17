@@ -2,7 +2,7 @@ function createProjectSpecFile(CGTInstallationDirectory, tokenName, TIDriverPath
 % CREATEPROJECTSPECFILE transforms the variables required for the .projectspec file for TI CCS project creation.
 %
 % PARAMETERS:
-% tokenName - Macro for path replacement (e.g., 'C2000WAREINSTALLDIR').
+% tokenName - Macro for path replacement (e.g., 'TI_INCLUDE').
 % TIDriverPath  - Actual path value corresponding to the macro.
 % projectName - Name of the CCS project.
 % cgtVersion - Version of code generation tools.
@@ -57,13 +57,11 @@ function createProjectSpecFile(CGTInstallationDirectory, tokenName, TIDriverPath
 linkerCmdFile = '${COM_TI_AM13E230X_SDK_INSTALL_DIR}/ti_sdk_config/am13e230x/default/linker_m33_ti_arm_clang.cmd';
 
 % Initialize the updated file lists
-listOfFilesWithC2000WareDirMacro = listofFiles;
+listOfSourceFiles = listofFiles;
 endianness = 'little'; % little by default
 
 % Add products attribute for SDK dependencies
 products = 'sysconfig;AM13E2X-SDK';
-
-LibrariesWithC2000WareMacro = '';
 
 % Modifying the full path to the relative path with respect to the .projectSpec directory
 % to incorporate the portability of the code across different users.
@@ -101,18 +99,20 @@ for i = 1:length(includeFiles)
         end
         includeFilesWithCCSProjectMacro{i} = ['${' tokenName '}' suffix];
     else
-        % Use the getRelativeFilePath function to calculate the relative path
-        relativePath = am13x.getRelativeFilePath(ccsWorkspace, includeFiles{i});
+        % Normalise mainSrcDir to forward slashes for prefix comparison.
+        mainSrcDirFwd = strrep(mainSrcDir, '\', '/');
 
-        % Check if the relative path is different from the original include path
-        if ~strcmp(includeFiles{i}, relativePath)
-            % Path is inside the project tree: use CCSProjectFolder macro.
-            % Normalise to forward slashes for consistent projectspec output.
+        if startsWith(includePathFwd, mainSrcDirFwd)
+            % Path lives inside the project source tree: compute a short
+            % relative path and attach the ${CCSProjectFolder} macro.
+            relativePath = am13x.getRelativeFilePath(ccsWorkspace, includeFiles{i});
             relativePath = strrep(relativePath, '\', '/');
             includeFilesWithCCSProjectMacro{i} = [replaceStringCCS, relativePath];
         else
-            % Path is on a different drive or unreachable relatively:
-            % keep the original path normalised to forward slashes.
+            % Path is outside the project tree (e.g. slprj/ert, MATLAB
+            % toolboxes, shared libs). A relative traversal would produce
+            % many '../..' segments and break portability across machines.
+            % Use the absolute path normalised to forward slashes.
             includeFilesWithCCSProjectMacro{i} = includePathFwd;
         end
     end
@@ -136,8 +136,8 @@ includeFilesString = strjoin(includeFilesWithPrefix, ' ');
 fileToSearch = 'arm_cortex_m_multitasking.c';
 % Check if the file is present in the list
 fileFound  = false;
-for i = 1:length(listOfFilesWithC2000WareDirMacro)
-    if strcmp(listOfFilesWithC2000WareDirMacro{i}, fileToSearch)
+for i = 1:length(listOfSourceFiles)
+    if strcmp(listOfSourceFiles{i}, fileToSearch)
         fileFound  = true;
         break;
     end
@@ -145,9 +145,9 @@ end
 % Append the path if the file is found
 if fileFound
     new_file = fullfile(pwd, fileToSearch);
-    listOfFilesWithFullPathAppend = [listOfFilesWithC2000WareDirMacro(1:i-1), {new_file}, listOfFilesWithC2000WareDirMacro(i+1:end)];
+    listOfFilesWithFullPathAppend = [listOfSourceFiles(1:i-1), {new_file}, listOfSourceFiles(i+1:end)];
 else
-    listOfFilesWithFullPathAppend = listOfFilesWithC2000WareDirMacro;
+    listOfFilesWithFullPathAppend = listOfSourceFiles;
 end
 
 
@@ -230,12 +230,13 @@ if strcmp(processingUnit, 'M33')
     %   lookbehind (?<=\S) ensures only quotes glued to a token are removed
     linker_flags = regexprep(linker_flags, '(?<=\S)"', '');
     %
-    % Pattern 3b: "(?=\s|$) -> '' : remove closing quote at end of a token
+    % Pattern 3b: "(?=\s|$|\$) -> '' : remove quote at start of a token
     %   e.g. -i$(TI_LIB)" -> -i$(TI_LIB)
-    %   lookahead (?=\s|$) ensures only quotes at token boundaries are removed
-    linker_flags = regexprep(linker_flags, '"(?=\s|$)', '');
+    %   e.g. "$(GCC_NEWLIB_DIR)/librdimon.a -> $(GCC_NEWLIB_DIR)/librdimon.a
+    %   lookahead (?=\s|$|\$) catches whitespace, end-of-string, and macro starts
+    linker_flags = regexprep(linker_flags, '"(?=\s|$|\$)', '');
 
-        % Remove any bare '-I' tokens left after $(TI_INCLUDE) was stripped
+    % Remove any bare '-I' tokens left after $(TI_INCLUDE) was stripped
     % by the build-config flag-removal regexes (e.g. '-I"$(TI_INCLUDE)"'
     % becomes just '-I' after the macro value is removed).
     compiler_flags = regexprep(compiler_flags, '(^|\s)-I(\s|$)', ' ');
@@ -257,14 +258,6 @@ if strcmp(processingUnit, 'M33')
     % Ensure -march= is present in compiler flags (in case $(ARCH_FLAG) was absent)
     if ~contains(compiler_flags, '-march=')
         compiler_flags = [archFlagValue ' ' compiler_flags];
-    end
-else
-    % For other processing units, determine CPU1 or CPU2 ( including CPU1CLA, CPU2CLA )
-    %% endianness isn't defined for the c28x core in the compiler flags as it is little by default and uneditable in CCS project properties , it's only coming up for the ARM cortex in the compiler flags
-    if contains(processingUnit, 'CPU1')
-        coreName = 'CPU1'; %#ok<NASGU>
-    elseif contains(processingUnit, 'CPU2')
-        coreName = 'CPU2'; %#ok<NASGU>
     end
 end
 % Determine RAM or Flash based on boot source
@@ -301,6 +294,6 @@ compiler_flags = strjoin(flagsArray, ' ');
 
 
 % Create the .projectspec file
-am13x.printProjectSpec(endianness, products, CGTInstallationDirectory, ccsProjectFolderPath, tokenName, TIDriverPath ,processingUnit, mainSrcDir, projectName, cgtVersion, outputFormat, linker_flags, configFile, LibrariesWithC2000WareMacro, projectSpecfileName, cgtPath, deviceID, includeFilesString, configurationName, compiler_defines_string, linker_defines_string, compiler_flags, listOfFilesWithRelativePath, linkerCmdFile);
+am13x.printProjectSpec(endianness, products, CGTInstallationDirectory, ccsProjectFolderPath, tokenName, TIDriverPath ,processingUnit, mainSrcDir, projectName, cgtVersion, outputFormat, linker_flags, configFile, projectSpecfileName, cgtPath, deviceID, includeFilesString, configurationName, compiler_defines_string, linker_defines_string, compiler_flags, listOfFilesWithRelativePath, linkerCmdFile);
 
 end

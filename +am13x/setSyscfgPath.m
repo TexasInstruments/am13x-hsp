@@ -49,59 +49,59 @@ function setSyscfgPath(modelName, syscfgPath)
 %  (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 %  OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-    % Validate inputs
-    if nargin < 2
-        error('am13x:setSyscfgPath:MissingInput', ...
-              'Both model name and SysConfig path are required.\nUsage: am13x.setSyscfgPath(modelName, syscfgPath)');
-    end
+% Validate inputs
+if nargin < 2
+    error('am13x:setSyscfgPath:MissingInput', ...
+        'Both model name and SysConfig path are required.\nUsage: am13x.setSyscfgPath(modelName, syscfgPath)');
+end
 
-    % Convert to char if string
-    if isstring(modelName)
-        modelName = char(modelName);
-    end
-    if isstring(syscfgPath)
-        syscfgPath = char(syscfgPath);
-    end
+% Convert to char if string
+if isstring(modelName)
+    modelName = char(modelName);
+end
+if isstring(syscfgPath)
+    syscfgPath = char(syscfgPath);
+end
 
-    % Validate model name
-    validateattributes(modelName, {'char'}, {'nonempty', 'row'}, ...
-                      'setSyscfgPath', 'modelName');
+% Validate model name
+validateattributes(modelName, {'char'}, {'nonempty', 'row'}, ...
+    'setSyscfgPath', 'modelName');
 
-    % Validate syscfg path
-    validateattributes(syscfgPath, {'char'}, {'nonempty', 'row'}, ...
-                      'setSyscfgPath', 'syscfgPath');
+% Validate syscfg path
+validateattributes(syscfgPath, {'char'}, {'nonempty', 'row'}, ...
+    'setSyscfgPath', 'syscfgPath');
 
-    % Check if model is loaded
-    if ~bdIsLoaded(modelName)
-        error('am13x:setSyscfgPath:ModelNotLoaded', ...
-              'Model "%s" is not loaded. Please load the model first.', modelName);
-    end
+% Check if model is loaded
+if ~bdIsLoaded(modelName)
+    error('am13x:setSyscfgPath:ModelNotLoaded', ...
+        'Model "%s" is not loaded. Please load the model first.', modelName);
+end
 
-    % Validate file exists
-    if ~exist(syscfgPath, 'file')
-        error('am13x:setSyscfgPath:FileNotFound', ...
-              'SysConfig file does not exist: %s', syscfgPath);
-    end
+% Validate file exists
+if ~exist(syscfgPath, 'file')
+    error('am13x:setSyscfgPath:FileNotFound', ...
+        'SysConfig file does not exist: %s', syscfgPath);
+end
 
-    % Validate file extension
-    [~, ~, ext] = fileparts(syscfgPath);
-    if ~strcmpi(ext, '.syscfg')
-        warning('am13x:setSyscfgPath:InvalidExtension', ...
-                'File does not have .syscfg extension: %s', syscfgPath);
-    end
+% Validate file extension
+[~, ~, ext] = fileparts(syscfgPath);
+if ~strcmpi(ext, '.syscfg')
+    warning('am13x:setSyscfgPath:InvalidExtension', ...
+        'File does not have .syscfg extension: %s', syscfgPath);
+end
 
-    try
-        % Get the configuration set
-        cs = getActiveConfigSet(modelName);
+try
+    % Get the configuration set
+    cs = getActiveConfigSet(modelName);
 
-        % Set the SysConfig file path
-        codertarget.data.setParameterValue(cs, 'SysConfig.ProjectFile', syscfgPath);
+    % Set the SysConfig file path
+    codertarget.data.setParameterValue(cs, 'SysConfig.ProjectFile', syscfgPath);
 
-        fprintf('[OK] SysConfig file path set for model "%s": %s\n', modelName, syscfgPath);
+    fprintf('[OK] SysConfig file path set for model "%s": %s\n', modelName, syscfgPath);
 
-    catch ME
-        error('am13x:setSyscfgPath:SetFailed', ...
-              'Failed to set SysConfig path: %s', ME.message);
-    end
+catch ME
+    error('am13x:setSyscfgPath:SetFailed', ...
+        'Failed to set SysConfig path: %s', ME.message);
+end
 
 end
