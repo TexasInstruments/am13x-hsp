@@ -1,7 +1,7 @@
 function [ccsPathProvided, tiArmClangPathProvided, iarRootPathProvided, gccArmPathProvided] = validatePaths(ccsPath, tiArmClangPath, iarRootPath, gccArmPath, mcusdkPath, syscfgPath, validateCCS, validateTiArmClang, validateIAR, validateGCCArm)
 %VALIDATEPATHS Validate that all required tool paths exist
 %
-%   [ccsPathProvided, tiArmClangPathProvided, iarRootPathProvided] = am13x.validatePaths(ccsPath, tiArmClangPath, iarRootPath, mcusdkPath, syscfgPath, validateCCS, validateTiArmClang, validateIAR)
+%   [ccsPathProvided, tiArmClangPathProvided, iarRootPathProvided, gccArmPathProvided] = am13x.setup.validatePaths(ccsPath, tiArmClangPath, iarRootPath, gccArmPath, mcusdkPath, syscfgPath, validateCCS, validateTiArmClang, validateIAR, validateGCCArm)
 %   validates that the provided paths exist on the filesystem. Returns updated
 %   boolean flags indicating which toolchains are valid. Throws warnings for
 %   invalid toolchain paths when at least one valid toolchain exists. The IAR
@@ -16,7 +16,7 @@ function [ccsPathProvided, tiArmClangPathProvided, iarRootPathProvided, gccArmPa
 %       tiArmClangPath     - Path to TI ARM CLANG compiler
 %       iarRootPath        - Path to IAR Embedded Workbench root directory
 %       gccArmPath         - Path to GCC ARM compiler
-%       mcusdkPath         - Path to AM13E230x MCU SDK installation
+%       mcusdkPath         - Path to AM13E2x MCU SDK installation
 %       syscfgPath         - Path to SysConfig tool
 %       validateCCS        - (optional) Boolean flag to validate CCS path (default: true)
 %       validateTiArmClang - (optional) Boolean flag to validate TI ARM CLANG path (default: true)
@@ -30,21 +30,21 @@ function [ccsPathProvided, tiArmClangPathProvided, iarRootPathProvided, gccArmPa
 %
 %   Example:
 %       % Validate all paths including CCS
-%       [ccsValid, tiValid, iarValid] = am13x.validatePaths('C:/ti/ccs2100', ...
-%                             'C:/ti/ccs2100/ccs/tools/compiler/ti-cgt-armllvm_5.1.1.LTS', ...
+%       [ccsValid, tiValid, iarValid] = am13x.setup.validatePaths('C:/ti/ccs2110', ...
+%                             'C:/ti/ccs2110/ccs/tools/compiler/ti-cgt-armllvm_5.1.1.LTS', ...
 %                             'C:/iar/ewarm-9.70.1', ...
 %                             'C:/arm-gnu-toolchain-15.2.rel1-mingw-w64-x86_64-arm-none-eabi', ...
-%                             'C:/ti/mcu_sdk', ...
-%                             'C:/ti/sysconfig_1.25.999', ...
+%                             'C:/ti/am13e2x_sdk_26_02_00_06', ...
+%                             'C:/ti/sysconfig_1.29.1', ...
 %                             true, true, true);
 %
 %       % Validate TI ARM CLANG without CCS (build-only mode)
-%       [ccsValid, tiValid, iarValid] = am13x.validatePaths('', ...
-%                             'C:/ti/compiler/ti-cgt-armllvm_5.1.1.LTS', ...
+%       [ccsValid, tiValid, iarValid] = am13x.setup.validatePaths('', ...
+%                             'C:/ti/ccs2110/ccs/tools/compiler/ti-cgt-armllvm_5.1.1.LTS', ...
 %                             '', ...
 %                             '', ...
-%                             'C:/ti/mcu_sdk', ...
-%                             'C:/ti/sysconfig_1.25.999', ...
+%                             'C:/ti/am13e2x_sdk_26_02_00_06', ...
+%                             'C:/ti/sysconfig_1.29.1', ...
 %                             false, true, false);
 %
 %   See also: am13x.setup.getConfig, am13x.setup.setConfig
@@ -81,8 +81,8 @@ function [ccsPathProvided, tiArmClangPathProvided, iarRootPathProvided, gccArmPa
 
 % Validate inputs
 if nargin < 6
-    error('am13e2x:validatePaths:MissingInput', ...
-        'At least six paths are required.\nUsage: am13x.validatePaths(ccsPath, tiArmClangPath, iarRootPath, gccArmPath, mcusdkPath, syscfgPath, ...)');
+    error('am13x:validatePaths:MissingInput', ...
+        'At least six paths are required.\nUsage: am13x.setup.validatePaths(ccsPath, tiArmClangPath, iarRootPath, gccArmPath, mcusdkPath, syscfgPath, ...)');
 end
 
 % Set default values for optional parameters
@@ -185,7 +185,7 @@ if validateIAR
             end
         end
     else
-        warnings{end+1} = 'IAR root path is required when validating IAR toolchain';
+        warnings{end+1} = 'IAR root path is required when validating the IAR toolchain';
         iarValid = false;
     end
 
@@ -222,7 +222,7 @@ if validateGCCArm
             end
         end
     else
-        warnings{end+1} = 'GCC ARM path is required when validating GCC ARM toolchain';
+        warnings{end+1} = 'GCC ARM path is required when validating the GCC ARM toolchain';
         gccArmValid = false;
     end
 
@@ -307,7 +307,7 @@ if ~isempty(errors)
         errorMsg = sprintf('%s  %d. %s\n', errorMsg, i, errors{i});
     end
     errorMsg = sprintf('%s\nPlease verify that all tools are installed at the specified paths.', errorMsg);
-    error('am13e2x:validatePaths:InvalidPaths', '%s', errorMsg);
+    error('am13x:validatePaths:InvalidPaths', '%s', errorMsg);
 end
 
 fprintf('Path validation completed successfully\n');

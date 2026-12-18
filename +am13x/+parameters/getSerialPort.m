@@ -1,5 +1,5 @@
 function value = getSerialPort(~, ~, ~, ~)
-% GETPILCOMPORT - Get COM port from AM13xPILpref preference
+% GETSERIALPORT - Get COM port from AM13xPILpref preference
 %
 % Syntax:
 %   value = am13x.parameters.getSerialPort((hObj, hDlg, tag, ~))
@@ -10,7 +10,7 @@ function value = getSerialPort(~, ~, ~, ~)
 % Example:
 %   comPort = am13x.parameters.getSerialPort(hObj);
 %
-% See also: am13e2x.parameters.getSerialBaud
+% See also: am13x.parameters.getSerialBaud
 
 %  Copyright (C) 2026 Texas Instruments Incorporated
 %

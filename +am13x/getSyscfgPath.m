@@ -51,7 +51,7 @@ function syscfgPath = getSyscfgPath(modelName)
 % Validate input
 if nargin < 1
     error('am13x:getSyscfgPath:MissingInput', ...
-        'Model name is required. Usage: am1330x.getSyscfgPath(modelName)');
+        'Model name is required. Usage: am13x.getSyscfgPath(modelName)');
 end
 
 % Convert to char if string

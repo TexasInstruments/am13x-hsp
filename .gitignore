@@ -1,4 +1,5 @@
 # Project gitignores
+*_syscfg_out/
 *_ert_rtw/
 */slprj/
 *.out
@@ -18,7 +19,9 @@ save_all_models_to_24b.m
 /toolchain/am13x/+matlabshared/+toolchain/+ti_arm_clang/*.mat
 /toolchain/am13x/+matlabshared/+toolchain/+iar_arm/*.mat
 /toolchain/am13x/+matlabshared/+toolchain/+gcc_arm/*.mat
+mwsetenv.bat
 
 # Release specific gitignore
 /doc/generate_docs_html.m
 /test/
+mcp.json.example

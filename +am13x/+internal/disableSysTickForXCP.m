@@ -1,7 +1,7 @@
 function disableSysTickForXCP(hCS)
 %
-% kill the application by stopping systick during elapsed simulation time
-% during external mode
+% kill the application by stopping SysTick during elapsed simulation time
+% external mode
 
 %  Copyright (C) 2026 Texas Instruments Incorporated
 %

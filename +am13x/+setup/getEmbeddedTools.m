@@ -128,7 +128,7 @@ classdef getEmbeddedTools
         % -----------------------------------------------------------------
         function chosenGccPath = selectGCCArm(obj, gccEntries, recGccVer)
             %SELECTGCCARM  Pick the GCC ARM toolchain matching the SDK recommended
-            %   version from imports_am13e230x.mk (GCC_ARM_TOOLCHAIN_VERSION).
+            %   version from imports_<series>.mk (GCC_ARM_TOOLCHAIN_VERSION).
             %   Falls back to latest detected, then to default path.
             %
             %   recGccVer is the folder name e.g.:
@@ -211,15 +211,19 @@ classdef getEmbeddedTools
         % -----------------------------------------------------------------
         function [ccsVer, iarVer, gccVer] = readSDKDependencyVersionFromMakefile(~, sdkPath)
             %READSDKDEPENDENCYVERSIONFROMMAKEFILE  Read the tool versions that are
-            %   compatible with this SDK release from imports_am13e230x.mk.
+            %   compatible with this SDK release from imports_<series>.mk.
             %   The makefile declares the exact CCS, IAR and GCC ARM toolchain
             %   versions validated against this SDK.
             ccsVer = '';
             iarVer = '';
             gccVer = '';
             if isempty(sdkPath), return, end
-            mkFile = fullfile(sdkPath, 'imports_am13e230x.mk');
-            fid = fopen(mkFile, 'r');
+            % One imports file per series; the SDK declares the same tool versions in each
+            fid = -1;
+            for series = {am13x.internal.seriesInfo('all').sdkDevicePath}
+                fid = fopen(fullfile(sdkPath, ['imports_' series{1} '.mk']), 'r');
+                if fid ~= -1, break, end
+            end
             if fid == -1, return, end
             while ~feof(fid)
                 line = strtrim(fgetl(fid));

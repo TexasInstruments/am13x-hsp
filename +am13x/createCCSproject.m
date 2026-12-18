@@ -34,15 +34,28 @@ BuildDir = RTW.getBuildDir(projectName);
 targetInfo = codertarget.attributes.getTargetHardwareAttributes(hCS);
 isProfilingEnabled = isequal(get_param(hCS, 'CodeExecutionProfiling'), 'on');
 CGTInstallationDirectory = getenv('TI_INCLUDE');
-tokenName = 'COM_TI_AM13E230X_SDK_INSTALL_DIR';
-TIDriverPath = getenv('COM_TI_AM13E230X_SDK_INSTALL_DIR');
+series = am13x.internal.seriesInfo(get_param(hCS, 'HardwareBoard'));
+tokenName = series.sdkEnvVar;
+TIDriverPath = getenv(series.sdkEnvVar);
 cgtPath = '';
-deviceID = 'AM13E23019';
+deviceID = series.defaultPart;
 configFile = '';
 processingUnit = 'M33';
 
 %% Get the list of source files
 listOfFiles = buildInfo.getSourceFiles(true, true);
+
+%% Add the shared utilities of the code generation folder (slprj/ert/_sharedutils).
+% Referenced models use these (for example const_params.c for rtCP_* symbols).
+% Every .c and .h in the folder is added, so new shared files are picked up
+% without changing this code.
+sharedUtilsDir = fullfile(BuildDir.CodeGenFolder, 'slprj', 'ert', '_sharedutils');
+if isfolder(sharedUtilsDir)
+    sharedFiles = [dir(fullfile(sharedUtilsDir, '*.c')); dir(fullfile(sharedUtilsDir, '*.h'))];
+    for k = 1:numel(sharedFiles)
+        listOfFiles{end+1} = fullfile(sharedFiles(k).folder, sharedFiles(k).name); %#ok<AGROW>
+    end
+end
 for index = 1:numel(listOfFiles)
     listOfFiles{index} = codertarget.utils.replaceTokens(hCS, listOfFiles{index}, targetInfo.Tokens);
     CodeProfilingInstrumentation = get_param(projectName, 'CodeProfilingInstrumentation');
@@ -65,6 +78,10 @@ for index = 1:numel(includeFiles)
         % path with the build directory
         includeFiles{index} = fullfile(BuildDir.BuildDirectory, includeFiles{index});
     end
+end
+% The shared utilities headers (rtwtypes.h) are included by the shared sources
+if isfolder(sharedUtilsDir)
+    includeFiles{end+1} = sharedUtilsDir; %#ok<AGROW>
 end
 
 %% Get the list of all the special tokens used
@@ -100,6 +117,16 @@ if(strcmpi(get_param(projectName, 'ModelReferenceTargetType'), 'NONE'))
                 libExtension = '';
             end
             Libraries = [Libraries fullfile(mdlref_libpath, [mdlref_libname, libExtension])];
+
+            % createProjectSpecFile does not use Libraries, so the referenced
+            % model library is added to the project files (linked, not built).
+            % Use the library file that exists: '.lib' (MATLAB build) or '.a'.
+            refLibBase = fullfile(mdlref_libpath, mdlref_libname);
+            refLibCandidates = {refLibBase, [refLibBase '.lib'], [refLibBase '.a']};
+            refLibIdx = find(cellfun(@isfile, refLibCandidates), 1);
+            if ~isempty(refLibIdx)
+                listOfFiles{end+1} = refLibCandidates{refLibIdx}; %#ok<AGROW>
+            end
         end
     end
 end
@@ -155,7 +182,7 @@ stacksize = get_param(hCS, 'MaxStackSize');
 %
 % IMPORTANT: None of these patterns are applied to linker_flags because:
 %   pattern4 uses character class [-I$(]+ which also matches $(VAR) tokens
-%   such as $(COM_TI_AM13E230X_SDK_INSTALL_DIR) and $(TI_LIB), stripping
+%   such as $(<series SDK variable>) and $(TI_LIB), stripping
 %   the entire macro and leaving bare -i flags with no path argument.
 %   pattern3, pattern1, pattern2 are similarly destructive to -i path macros.
 %   All $(VAR) SDK macros in linker_flags are preserved and converted to
@@ -208,7 +235,7 @@ else
     compiler_flags = strrep(compiler_flags, '--compile_only', '');
     flags = k.getBuildConfigurationOption(build_config, 'Linker');
     % Substitute only the known scalar build tokens with their runtime values.
-    % $(VAR) SDK macros like $(TI_LIB) and $(COM_TI_AM13E230X_SDK_INSTALL_DIR)
+    % $(VAR) SDK macros like $(TI_LIB) and the series SDK variable
     % are deliberately left intact - they will be converted to ${VAR} CCS
     % syntax later in printProjectSpec via the $(VAR)->${VAR} regexprep.
     flags = strrep(flags, '$(STACK_SIZE)', stacksize);
@@ -265,7 +292,18 @@ mainSrcDir = char(getSourcePaths(buildInfo, 1, 'BuildDir'));
 targetHardwareInfo  = codertarget.targethardware.getTargetHardware(hCS);
 toolchain = buildInfo.getBuildToolInfo('ToolchainInfo');
 
-am13x.createProjectSpecFile(CGTInstallationDirectory, tokenName, TIDriverPath, projectName, cgtVersion, compilerFormat, linker_flags, compiler_flags, listOfFiles, includeFiles, compiler_defines, linker_defines, configFile, Libraries, projectSpecfileName, processingUnit, bootFromFlash, mainSrcDir, cgtPath, deviceID, targetHardwareInfo, toolchain);
+% Source .syscfg of the model (not a copy): the CCS project links to it.
+syscfgSource = '';
+modelNameForSyscfg = get_param(getModel(hCS), 'Name');
+syscfgSpec = am13x.getSyscfgPath(modelNameForSyscfg);
+if ~isempty(syscfgSpec)
+    syscfgSource = am13x.parameters.resolveSyscfgPath(syscfgSpec, modelNameForSyscfg);
+end
+
+% Folder where generateSyscfgFiles writes the ti_sdk_* files (CCS builds them there too)
+syscfgOutputFolder = am13x.internal.syscfgOutputDir(modelNameForSyscfg);
+
+am13x.createProjectSpecFile(CGTInstallationDirectory, tokenName, TIDriverPath, projectName, cgtVersion, compilerFormat, linker_flags, compiler_flags, listOfFiles, includeFiles, compiler_defines, linker_defines, configFile, Libraries, projectSpecfileName, processingUnit, bootFromFlash, mainSrcDir, cgtPath, deviceID, targetHardwareInfo, toolchain, series, syscfgSource, syscfgOutputFolder);
 
 if ~isfolder('CCS_Project')
     mkdir('CCS_Project');

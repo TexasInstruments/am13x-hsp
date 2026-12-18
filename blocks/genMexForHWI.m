@@ -50,7 +50,7 @@ function genMexForHWI
 % makeInfo.precompile = struct('precompile', '', 'postcompile', '');
 % makeInfo.precompile(1).precompile = {'DEFINE1=1', 'DEFINE2=0'};
 
-% Command to generte the mex file, run this manually.
+% Command to generate the mex file, run this manually.
 
 mex('-v', ...
     ['-I' fullfile(matlabroot,'simulink','include')], ...

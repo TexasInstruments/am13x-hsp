@@ -1,5 +1,5 @@
 function value = getSerialPortForXCP(hCS)
-% External mode just needs only COM port value e.g., 7 instead of COM7
+% External mode just needs COM port value e.g., 7 instead of COM7
 
 %  Copyright (C) 2026 Texas Instruments Incorporated
 %

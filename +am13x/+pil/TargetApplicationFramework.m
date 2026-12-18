@@ -63,23 +63,24 @@ classdef TargetApplicationFramework < rtw.pil.RtIOStreamApplicationFramework
             srcpath = fullfile(rootDir, 'src');
             buildInfo.addSourcePaths(srcpath);
 
-            TargetHardware = getpref('AM13xPILpref', 'PILHardware');
+            hCS = this.getComponentArgs.getConfigInterface.getConfig;
+            series = am13x.internal.seriesInfo(get_param(hCS, 'HardwareBoard'));
 
-            if(strcmpi(TargetHardware, 'AM13E230x'))
-                buildInfo.addIncludeFiles({'rtiostream.h'}, fullfile(rootDir, 'include'));
-                buildInfo.addSourceFiles({'rtiostream_serial_am13x.c', 'pil_main_am13x.c'}, fullfile(rootDir, 'src'));
-                % add UART HAL path
-                buildInfo.addIncludePaths(getenv('HAL_INCLUDE'));
-                buildInfo.addIncludePaths(getenv('HALCFG_INCLUDE'));
-                % Add defines
-                baudRate = getpref('AM13xPILpref', 'Baud');
-                addDefines(buildInfo,  ['-DAM13x_BAUDRATE=' baudRate], 'SkipForSil');
+            % Every board of the family shares the serial PIL implementation
+            buildInfo.addIncludeFiles({'rtiostream.h'}, fullfile(rootDir, 'include'));
+            buildInfo.addSourceFiles({'rtiostream_serial_am13x.c', 'pil_main_am13x.c'}, fullfile(rootDir, 'src'));
+            % add UART HAL path
+            buildInfo.addIncludePaths(series.halInclude);
+            buildInfo.addIncludePaths(series.halCfgInclude);
+            % Add defines
+            addDefines(buildInfo, ['-D' series.cDefine]);
+            % The serial port of the link is a HAL UART of the SysConfig file
+            am13x.internal.configureHostLinkUart(this.getComponentArgs.getComponentPath, buildInfo);
 
-                % Use this for generic common pil main, we are using custom
-                % pil_main_am13x to have proper seperation of device/startup init vs
-                % rtioStream specific init
-                % this.addPILMain('target');
-            end
+            % Use this for generic common pil main, we are using custom
+            % pil_main_am13x to have proper separation of device/startup init vs
+            % rtioStream specific init
+            % this.addPILMain('target');
         end
     end
 end

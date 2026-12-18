@@ -126,7 +126,7 @@ classdef ConnectivityConfig < rtw.connectivity.Config
 
             % Custom am13x specific timer using DWT - performs better
             timer = am13x.pil.profilingTimer(clockRate);
-            % Backup: base timer using systick
+            % Backup: base timer using SysTick
             % timer = codertarget.arm_cortex_m.pil.Timer(clockRate);
             this.setTimer(timer);
 

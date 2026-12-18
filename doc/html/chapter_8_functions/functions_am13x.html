@@ -1,22 +1,66 @@
 <!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
 <html><head><meta http-equiv="Content-Type" content="text/html; charset=utf-8"><meta http-equiv="X-UA-Compatible" content="IE=edge,IE=9,chrome=1"><meta name="generator" content="MATLAB 2024b"><title>Embedded Coder Support Package for Texas Instruments AM13x</title><style type="text/css">.rtcContent { padding: 30px; } .S0 { margin: 3px 10px 5px 4px; padding: 0px; line-height: 28.8px; min-height: 0px; white-space: pre-wrap; color: rgb(192, 76, 11); font-family: Helvetica, Arial, sans-serif, Helvetica, Arial, sans-serif; font-style: normal; font-size: 24px; font-weight: 400; text-align: left;  }
 .S1 { margin: 2px 10px 9px 4px; padding: 0px; line-height: 21px; min-height: 0px; white-space: pre-wrap; color: rgb(33, 33, 33); font-family: Helvetica, Arial, sans-serif, Helvetica, Arial, sans-serif; font-style: normal; font-size: 14px; font-weight: 400; text-align: left;  }
-.S2 { margin: 10px 0px 20px; padding-left: 0px; font-family: Helvetica, Arial, sans-serif, Helvetica, Arial, sans-serif; font-size: 14px;  }
-.S3 { margin-left: 56px; line-height: 21px; min-height: 0px; text-align: left; white-space: pre-wrap;  }</style></head><body><div class = rtcContent><h1  class = 'S0'><span style=' font-weight: bold;'>Embedded Coder Support Package for Texas Instruments AM13x</span></h1><div  class = 'S1'><a href = "../chapter_1_introduction/introduction_am13x.html"><span>Back to main page</span></a></div><ul  class = 'S2'><li  class = 'S3'><span style=' font-weight: bold;'>hsp_am13x_setup: </span><span>Sets up paths and required tool paths for HSP (Hardware Support Package) to use</span></li><li  class = 'S3'><span style=' font-weight: bold;'>hsp_am13x_remove: </span><span>Removes paths and required tool paths for HSP</span></li><li  class = 'S3'><span style=' font-weight: bold;'>hsp_am13x_setup_cli:  </span><span>Sets up paths and required tool paths programmatically for HSP</span></li><li  class = 'S3'><span style=' font-weight: bold;'>am13x.setSyscfgPath: </span><span>Sets the SysConfig project file path for a model</span></li><li  class = 'S3'><span style=' font-weight: bold;'>am13x.getSyscfgPath: </span><span>Gets the SysConfig project file path for a model</span></li></ul><div  class = 'S1'><a href = "../chapter_1_introduction/introduction_am13x.html"><span>Back to main page</span></a></div>
+.S2 { margin: 20px 10px 5px 4px; padding: 0px; line-height: 25px; min-height: 0px; white-space: pre-wrap; color: rgb(33, 33, 33); font-family: Helvetica, Arial, sans-serif, Helvetica, Arial, sans-serif; font-style: normal; font-size: 20px; font-weight: 700; text-align: left;  }
+.S3 { margin: 10px 0px 20px; padding-left: 0px; font-family: Helvetica, Arial, sans-serif, Helvetica, Arial, sans-serif; font-size: 14px;  }
+.S4 { margin-left: 56px; line-height: 21px; min-height: 0px; text-align: left; white-space: pre-wrap;  }</style></head><body><div class = rtcContent><h1  class = 'S0'><span style=' font-weight: bold;'>Embedded Coder Support Package for Texas Instruments AM13x</span></h1><div  class = 'S1'><a href = "../chapter_1_introduction/introduction_am13x.html"><span>Back to main page</span></a></div><h2  class = 'S2'><span>Setup</span></h2><ul  class = 'S3'><li  class = 'S4'><span style=' font-weight: bold;'>hsp_am13x_setup: </span><span>Opens the setup dialog for the HSP. You pick the tool folders (CCS, TI ARM Clang, IAR, GCC, SDK, SysConfig); the defaults come from hsp_am13x_config.json. It adds the HSP folders to the MATLAB path, registers the toolchains and the target, sets the environment variables and saves the path. When the saved tool versions are older than the newest SDK installed, it offers the newer ones and shows version warnings.</span></li><li  class = 'S4'><span style=' font-weight: bold;'>hsp_am13x_setup_cli: </span><span>Same as hsp_am13x_setup without the dialog. Name-value options: CCSPath, TIARMClangPath, GCCARMPath, IARRootPath, MCUSDKPath, SysConfigPath. Omitted options come from hsp_am13x_config.json. Prints a warning when a tool is older than the newest SDK recommends, and continues.</span></li><li  class = 'S4'><span style=' font-weight: bold;'>hsp_am13x_remove: </span><span>Removes the paths, the toolchain registration and the environment variables of the HSP. Delete the HSP folder afterwards.</span></li></ul><div  class = 'S1'><span>See Chapter 3 for the setup steps. </span><a href = "../chapter_3_hsp_installation/hsp_installation_am13x.html"><span>HSP Installation</span></a></div><h2  class = 'S2'><span>SysConfig</span></h2><ul  class = 'S3'><li  class = 'S4'><span style=' font-weight: bold;'>am13x.setSyscfgPath: </span><span>Sets the SysConfig project file (.syscfg) of a model. The file must exist. Run it from the model folder to store a relative path.</span></li><li  class = 'S4'><span style=' font-weight: bold;'>am13x.getSyscfgPath: </span><span>Returns the full path of the SysConfig project file of a model; empty when none is set.</span></li><li  class = 'S4'><span style=' font-weight: bold;'>am13x.syscfgExport.build: </span><span>Runs the SysConfig command line tool on a .syscfg file and keeps syscfg_all_params.json, the parameter export that the peripheral blocks read. The model build calls it for you.</span></li></ul><div  class = 'S1'><span>See Chapter 4 for the parameter export. </span><a href = "../chapter_4_model_configuration/model_configuration_am13x.html"><span>Model Configuration</span></a></div><h2  class = 'S2'><span>Utilities</span></h2><ul  class = 'S3'><li  class = 'S4'><span style=' font-weight: bold;'>am13x.readClockFreqHz: </span><span>Returns the value of a clock macro (for example MCLK_FREQ_HZ or CPUCLK_FREQ_HZ) from the ti_sdk_dl_config.h that SysConfig generated for a build.</span></li></ul><h2  class = 'S2'><span>Session and AI agent</span></h2><ul  class = 'S3'><li  class = 'S4'><span style=' font-weight: bold;'>am13x.agent.doctor: </span><span>Checks that this MATLAB session can use the HSP and prints PASS, WARN or FAIL per check, with the fix. Changes nothing.</span></li><li  class = 'S4'><span style=' font-weight: bold;'>am13x.agent.refreshSession: </span><span>Makes this MATLAB session see the installed HSP (path, environment variables, toolchain registration). Saves nothing.</span></li><li  class = 'S4'><span style=' font-weight: bold;'>am13x.agent.setupAuto: </span><span>Finds the installed tools and runs the setup when each required tool has exactly one candidate. DryRun=true only reports.</span></li><li  class = 'S4'><span style=' font-weight: bold;'>am13x.agent.newModel: </span><span>Creates an empty AM13x model and its .syscfg with the configuration of the shipped examples.</span></li><li  class = 'S4'><span style=' font-weight: bold;'>am13x.agent.checkModel: </span><span>Checks a model for configuration errors and leftovers before you build it.</span></li><li  class = 'S4'><span style=' font-weight: bold;'>am13x.agent.captureSerial: </span><span>Reads the application UART of the LaunchPad and checks the lines, the line rate and the values.</span></li></ul><div  class = 'S1'><span>These functions work without an agent. See Chapter 10 for the options and examples. </span><a href = "../chapter_10_ai_agent/ai_agent_am13x.html"><span>AI Agent Support</span></a></div><div  class = 'S1'><a href = "../chapter_1_introduction/introduction_am13x.html"><span>Back to main page</span></a></div>
 <br>
 <!-- 
 ##### SOURCE BEGIN #####
 %% *Embedded Coder Support Package for Texas Instruments AM13x*
 % <../chapter_1_introduction/introduction_am13x.mlx Back to main page>
+%% Setup
 %% 
-% * *hsp_am13x_setup:* Sets up paths and required tool paths for HSP (Hardware 
-% Support Package) to use
-% * *hsp_am13x_remove:* Removes paths and required tool paths for HSP
-% * *hsp_am13x_setup_cli:*  Sets up paths and required tool paths programmatically 
-% for HSP
-% * *am13x.setSyscfgPath:* Sets the SysConfig project file path for a model
-% * *am13x.getSyscfgPath:* Gets the SysConfig project file path for a model
+% * *hsp_am13x_setup:* Opens the setup dialog for the HSP. You pick the tool 
+% folders (CCS, TI ARM Clang, IAR, GCC, SDK, SysConfig); the defaults come from 
+% hsp_am13x_config.json. It adds the HSP folders to the MATLAB path, registers 
+% the toolchains and the target, sets the environment variables and saves the 
+% path. When the saved tool versions are older than the newest SDK installed, 
+% it offers the newer ones and shows version warnings.
+% * *hsp_am13x_setup_cli:* Same as hsp_am13x_setup without the dialog. Name-value 
+% options: CCSPath, TIARMClangPath, GCCARMPath, IARRootPath, MCUSDKPath, SysConfigPath. 
+% Omitted options come from hsp_am13x_config.json. Prints a warning when a tool 
+% is older than the newest SDK recommends, and continues.
+% * *hsp_am13x_remove:* Removes the paths, the toolchain registration and the 
+% environment variables of the HSP. Delete the HSP folder afterwards.
 %% 
+% See Chapter 3 for the setup steps. <../chapter_3_hsp_installation/hsp_installation_am13x.mlx 
+% HSP Installation>
+%% SysConfig
+%% 
+% * *am13x.setSyscfgPath:* Sets the SysConfig project file (.syscfg) of a model. 
+% The file must exist. Run it from the model folder to store a relative path.
+% * *am13x.getSyscfgPath:* Returns the full path of the SysConfig project file 
+% of a model; empty when none is set.
+% * *am13x.syscfgExport.build:* Runs the SysConfig command line tool on a .syscfg 
+% file and keeps syscfg_all_params.json, the parameter export that the peripheral 
+% blocks read. The model build calls it for you.
+%% 
+% See Chapter 4 for the parameter export. <../chapter_4_model_configuration/model_configuration_am13x.mlx 
+% Model Configuration>
+%% Utilities
+%% 
+% * *am13x.readClockFreqHz:* Returns the value of a clock macro (for example 
+% MCLK_FREQ_HZ or CPUCLK_FREQ_HZ) from the ti_sdk_dl_config.h that SysConfig generated 
+% for a build.
+%% Session and AI agent
+%% 
+% * *am13x.agent.doctor:* Checks that this MATLAB session can use the HSP and 
+% prints PASS, WARN or FAIL per check, with the fix. Changes nothing.
+% * *am13x.agent.refreshSession:* Makes this MATLAB session see the installed 
+% HSP (path, environment variables, toolchain registration). Saves nothing.
+% * *am13x.agent.setupAuto:* Finds the installed tools and runs the setup when 
+% each required tool has exactly one candidate. DryRun=true only reports.
+% * *am13x.agent.newModel:* Creates an empty AM13x model and its .syscfg with 
+% the configuration of the shipped examples.
+% * *am13x.agent.checkModel:* Checks a model for configuration errors and leftovers 
+% before you build it.
+% * *am13x.agent.captureSerial:* Reads the application UART of the LaunchPad 
+% and checks the lines, the line rate and the values.
+%% 
+% These functions work without an agent. See Chapter 10 for the options and 
+% examples. <../chapter_10_ai_agent/ai_agent_am13x.mlx AI Agent Support>
+% 
 % <../chapter_1_introduction/introduction_am13x.mlx Back to main page>
 ##### SOURCE END #####
 -->

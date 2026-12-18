@@ -4,7 +4,7 @@
 * UART serial communication utility for AM13x (UC4 / UART4).
 *
 * Hardware:
-*   MCU      : TI AM13E230X (Cortex-M33)
+*   MCU      : TI AM13E230X / AM13E232X (Cortex-M33)
 *   UART Inst: UC4  — PA0 (TX), PA1 (RX)
 *   Baud rate: 5 Mbps
 *   Protocol : Fixed-length packets

@@ -1,8 +1,8 @@
 function value = getSerialBaud(~, ~, ~, ~)
-% GETPILBAUD - Get baud rate from AM13xPILpref preference
+% GETSERIALBAUD - Get baud rate from AM13xPILpref preference
 %
 % Syntax:
-%   value = am13e2x.parameters.getSerialBaud((hObj, hDlg, tag, ~))
+%   value = am13x.parameters.getSerialBaud((hObj, hDlg, tag, ~))
 %
 % Output:
 %   value - Baud rate string (e.g., '115200')

@@ -37,7 +37,7 @@ static uint32_t Profiler_Initialized = 0U;
 
 uint32_t profileReadTimer(void) {
     /* This lazy-init adds overhead in theory, but moving to pil main is showing inaccurate results
-    the whole overhead will be removed by PIL infra anyways, so its ok to keep the code like this */
+    the whole overhead will be removed by PIL infra anyways, so it's ok to keep the code like this */
 
     if (Profiler_Initialized == 0U)
     {

@@ -58,16 +58,24 @@ end
 
 %% Helper function to remove HSP paths from MATLAB environment
 function removeHSPPaths(tgtDir)
-% Remove from MATLAB path !
+% Remove from MATLAB path (shared list: am13x.setup.hspPathList)
 
-rmpath(tgtDir);
-rmpath(fullfile(tgtDir, 'registry'));
-rmpath(fullfile(tgtDir, 'src'));
-rmpath(genpath(fullfile(tgtDir, 'blocks')));
-rmpath(genpath(fullfile(tgtDir, 'examples')));
-rmpath(genpath(fullfile(tgtDir, 'toolchain')));
-rmpath(genpath(fullfile(tgtDir, 'doc')));
-rmpath(fullfile(tgtDir, 'code_replacement'));
+dirs = am13x.setup.hspPathList(tgtDir);
+
+% Only remove folders that are on the path. Some listed folders (for example
+% the *_syscfg_out folders of the examples) exist only after a build and
+% rmpath warns "not found in path" for every one that is missing.
+onPath = strsplit(path, pathsep);
+if ispc
+    isOnPath = ismember(lower(dirs), lower(onPath));
+else
+    isOnPath = ismember(dirs, onPath);
+end
+dirs = dirs(isOnPath);
+
+if ~isempty(dirs)
+    rmpath(strjoin(dirs, pathsep));
+end
 end
 
 %% Helper function to remove environment variables
@@ -82,6 +90,7 @@ fprintf(fd, 'reg delete HKCU\\Environment /v CCSARMINSTALLDIR /f\n');
 fprintf(fd, 'reg delete HKCU\\Environment /v CCSROOT /f\n');
 fprintf(fd, 'reg delete HKCU\\Environment /v MCUSDKINSTALLDIR /f\n');
 fprintf(fd, 'reg delete HKCU\\Environment /v COM_TI_AM13E230X_SDK_INSTALL_DIR /f\n');
+fprintf(fd, 'reg delete HKCU\\Environment /v COM_TI_AM13E232X_SDK_INSTALL_DIR /f\n');
 fprintf(fd, 'reg delete HKCU\\Environment /v LINKERCMDDIR /f\n');
 fprintf(fd, 'reg delete HKCU\\Environment /v SYSCFG_ROOT /f\n');
 fprintf(fd, 'reg delete HKCU\\Environment /v TI_TOOLS /f\n');

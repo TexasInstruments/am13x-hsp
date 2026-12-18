@@ -55,10 +55,13 @@ try
 
     % Check if SysConfig path is not set or is the placeholder
     if isempty(currentSyscfgPath) || startsWith(currentSyscfgPath, '<')
-        % Get the path to the default.syscfg file
-        % The file is located at: <support_package_root>/examples/default.syscfg
+        % Get the default .syscfg of the selected board (device series)
+        % The file is located at: <support_package_root>/examples/<file>
         targetRoot = am13x.getTargetRoot();
-        defaultSyscfgPath = fullfile(targetRoot, 'examples', 'default.syscfg');
+        % HardwareBoard still reads 'None' while this hook runs
+        board = codertarget.targethardware.getTargetHardware(hCS).Name;
+        series = am13x.internal.seriesInfo(board);
+        defaultSyscfgPath = fullfile(targetRoot, 'examples', series.defaultSyscfg);
 
         % Verify the default file exists
         if exist(defaultSyscfgPath, 'file')

@@ -47,7 +47,7 @@ config = coder.make.ToolchainInfoRegistry; % initialize
 platformArch = computer('arch');
 
 % =========================================================================
-% TI ARM Clang Toolchain Registration
+% TI ARM Clang Toolchain Registration (all AM13x series)
 % =========================================================================
 if strcmpi(platformArch, 'win64')
     config(end+1).Name              = 'TI ARM Clang Compiler AM13x | gmake';

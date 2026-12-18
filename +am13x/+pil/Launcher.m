@@ -94,11 +94,8 @@ classdef Launcher < rtw.connectivity.Launcher
             hCS = this.getComponentArgs.getConfigInterface.getConfig;
 
             % launch
-            TargetHardware = getpref('AM13xPILpref', 'PILHardware');
             disp('Starting PIL simulation')
-            if(strcmpi(TargetHardware, 'AM13E230x'))
-                am13x.internal.loadAndRun(hCS, out);
-            end
+            am13x.internal.loadAndRun(hCS, out);
             pause(1);
         end
 

@@ -45,7 +45,7 @@
 extern Uart_Hal_InstanceType mw_am13x_serial_UartInstance;
 
 /* =============================================================================
-* Pin and peripheral configuration — UC4 on AM13E230X E2 LaunchPad
+* Pin and peripheral configuration — UC4 on AM13E230X E2 and AM13E232X LaunchPads (XDS110 backchannel)
 * =============================================================================*/
 #define MW_AM13X_SERIAL_UART_INSTANCE       UC4_INST_PTR
 #define MW_SERIAL_RX_UC_IRQn                UC4_INT_IRQn

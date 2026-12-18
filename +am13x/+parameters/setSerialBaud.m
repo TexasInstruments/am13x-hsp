@@ -1,8 +1,8 @@
 function setSerialBaud(~, hDlg, tag, ~)
-% SETPILBAUD - Callback to set baud rate to AM13xPILpref preference
+% SETSERIALBAUD - Callback to set baud rate to AM13xPILpref preference
 %
 % Syntax:
-%   am13e2x.parameters.setSerialBaud(hObj, hDlg, tag, ~)
+%   am13x.parameters.setSerialBaud(hObj, hDlg, tag, ~)
 %
 % Parameters:
 %   hObj - Handle to the object
@@ -10,7 +10,7 @@ function setSerialBaud(~, hDlg, tag, ~)
 %   tag  - Tag of the widget
 %   ~    - Unused parameter
 %
-% See also: am13e2x.parameters.setSerialPort
+% See also: am13x.parameters.setSerialPort
 
 %  Copyright (C) 2026 Texas Instruments Incorporated
 %

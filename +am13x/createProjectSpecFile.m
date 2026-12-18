@@ -1,4 +1,4 @@
-function createProjectSpecFile(CGTInstallationDirectory, tokenName, TIDriverPath , projectName,  cgtVersion, outputFormat, linker_flags, compiler_flags, listofFiles, includeFiles, compiler_defines, linker_defines, configFile, ~, projectSpecfileName, processingUnit, bootFromFlash, mainSrcDir, cgtPath, deviceID, ~, toolchain)
+function createProjectSpecFile(CGTInstallationDirectory, tokenName, TIDriverPath , projectName,  cgtVersion, outputFormat, linker_flags, compiler_flags, listofFiles, includeFiles, compiler_defines, linker_defines, configFile, ~, projectSpecfileName, processingUnit, bootFromFlash, mainSrcDir, cgtPath, deviceID, ~, toolchain, series, syscfgSource, syscfgOutputFolder)
 % CREATEPROJECTSPECFILE transforms the variables required for the .projectspec file for TI CCS project creation.
 %
 % PARAMETERS:
@@ -23,6 +23,10 @@ function createProjectSpecFile(CGTInstallationDirectory, tokenName, TIDriverPath
 % deviceID - Identifier for the target device.
 % targetHardwareInfo  - Data target specification.
 % toolchain - Toolchain for code generation.
+% series - Series info from am13x.internal.seriesInfo.
+% syscfgSource - Path of the model's linked .syscfg (empty when none).
+% syscfgOutputFolder - Folder where generateSyscfgFiles writes the ti_sdk_* files
+%                      (from am13x.internal.syscfgOutputDir); CCS writes there too.
 
 %  Copyright (C) 2026 Texas Instruments Incorporated
 %
@@ -54,20 +58,24 @@ function createProjectSpecFile(CGTInstallationDirectory, tokenName, TIDriverPath
 %  (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 %  OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-linkerCmdFile = '${COM_TI_AM13E230X_SDK_INSTALL_DIR}/ti_sdk_config/am13e230x/default/linker_m33_ti_arm_clang.cmd';
+sdkMacro = ['${' series.sdkEnvVar '}'];
+linkerCmdFile = [sdkMacro '/ti_sdk_config/' series.sdkDevicePath '/default/linker_m33_ti_arm_clang.cmd'];
 
 % Initialize the updated file lists
 listOfSourceFiles = listofFiles;
 endianness = 'little'; % little by default
 
-% Add products attribute for SDK dependencies
+% Add products attribute for SDK dependencies.
+% CCS resolves 'AM13E2X-SDK' from its product registry and adds -s <node SDK>/product.json.
+% This is also what lets CCS resolve the ${<series SDK variable>} macro used by the
+% linker command file and include paths. Do NOT remove it.
 products = 'sysconfig;AM13E2X-SDK';
 
 % Modifying the full path to the relative path with respect to the .projectSpec directory
 % to incorporate the portability of the code across different users.
 % This section converts absolute include paths to relative paths using the CCSProjectFolder macro.
-% For example, if the include path is 'C:\Users\Username\Projects\MyProject\Include',
-% and the CCS workspace is            'C:\Users\Username\Projects\MyProject\CCS_Project',
+% For example, if the include path is '<workspace>\MyProject\Include',
+% and the CCS workspace is            '<workspace>\MyProject\CCS_Project',
 % the relative path becomes '..\Include', and the macro will be appended as '${CCSProjectFolder}\..\Include'.
 
 replaceStringCCS = '${CCSProjectFolder}/';
@@ -87,7 +95,7 @@ for i = 1:length(includeFiles)
     % Normalise the include path to forward slashes for comparison
     includePathFwd = strrep(includeFiles{i}, '\', '/');
 
-    % SDK paths must use the ${COM_TI_AM13E230X_SDK_INSTALL_DIR} macro
+    % SDK paths must use the ${<series SDK variable>} macro
     % regardless of whether a relative path could be computed, so check
     % for the SDK prefix first.
     if ~isempty(sdkInstallDir) && startsWith(includePathFwd, sdkInstallDir)
@@ -128,9 +136,9 @@ includeFilesWithPrefix = strcat('-I', includeFilesWithCCSProjectMacro);
 includeFilesString = strjoin(includeFilesWithPrefix, ' ');
 
 
-%   'arm_cortex_m_multitasking.c' is not having the full path in the
-%   listOfFiles , so need to search if this is present then  need  to
-%   append the full path with it , ( projectspec requires the fullpath of
+%   'arm_cortex_m_multitasking.c' does not have the full path in the
+%   listOfFiles , we need to search if this is present, then need to
+%   append the full path with it , ( projectspec requires the full path of
 %   the files )
 % File to search for
 fileToSearch = 'arm_cortex_m_multitasking.c';
@@ -178,11 +186,17 @@ for i = 1:length(listOfFilesWithFullPathAppend)
     end
 end
 
+% CCS runs SysConfig on the linked .syscfg and writes ti_sdk_dl_config.c, ti_sdk_hal_config.c and ti_sdk_sysconfig.c into the MATLAB build folder (see sysConfigBuildOptions below). Leave those files out of the projectspec so they are not compiled twice.
+[~, fileBaseNames, fileExts] = cellfun(@fileparts, listOfFilesWithRelativePath, 'UniformOutput', false);
+isGeneratedSyscfg = ismember(strcat(fileBaseNames, fileExts), ...
+    {'ti_sdk_dl_config.c', 'ti_sdk_hal_config.c', 'ti_sdk_sysconfig.c'});
+listOfFilesWithRelativePath = listOfFilesWithRelativePath(~isGeneratedSyscfg);
+
 
 % constructing the configuration name
 % Determine configuration based on processing unit and boot source
 if strcmp(processingUnit, 'M33')
-    coreName = 'am13e230x'; %#ok<NASGU>
+    coreName = series.sdkDevicePath; %#ok<NASGU>
 
     if contains(compiler_flags, '-mlittle-endian')
         endianness = 'little';
@@ -273,10 +287,36 @@ else
     configurationName = 'Release';
 end
 
-linker_flags = strrep(linker_flags, '$(TI_SDK_RELEASE_LIB)', '${COM_TI_AM13E230X_SDK_INSTALL_DIR}/build/am13e230x/lib/${ConfigName}');
-linker_flags = strrep(linker_flags, '$(TI_SDK_DEBUG_LIB)', '${COM_TI_AM13E230X_SDK_INSTALL_DIR}/build/am13e230x/lib/${ConfigName}');
+% CCS picks the Debug or Release SDK libraries with ${ConfigName}.
+if contains(toolchain.Name, 'TI ARM Clang', 'IgnoreCase', true)
+    % The TI ARM Clang toolchain is shared by all series and does not have the
+    % SDK folders and libraries of the board (am13x.onAfterCodegenHook adds
+    % them to the build), so add them here.
+    sdkFlags = am13x.internal.sdkLinkFlags(series, '${ConfigName}', sdkMacro);
+    sdkFlags = strrep(sdkFlags, '-Wl,-i', '-i');
+    sdkFlags = strrep(sdkFlags, '"', '');
+    linker_flags = [linker_flags ' ' strjoin(sdkFlags, ' ')];
+else
+    sdkLibDir = [sdkMacro '/build/' series.sdkDevicePath '/lib/${ConfigName}'];
+    linker_flags = strrep(linker_flags, '$(TI_SDK_RELEASE_LIB)', sdkLibDir);
+    linker_flags = strrep(linker_flags, '$(TI_SDK_DEBUG_LIB)', sdkLibDir);
+end
 
-% projectSPec requires compiler flags and linker flags as a char vector.
+% CCS runs SysConfig on the linked .syscfg during its build. Point its output at
+% the MATLAB build folder, so the ti_sdk_* files are the ones MATLAB generated
+% (same SDK product.json, same folder) instead of a second copy in <config>/syscfg.
+% syscfgOutputFolder is the folder generateSyscfgFiles writes to, from
+% am13x.internal.syscfgOutputDir.
+%
+% NOTE: do NOT add --product here. CCS already adds -s <node SDK>/product.json
+% from the products attribute ('sysconfig;AM13E2X-SDK') above. Passing a second
+% --product (the workspace clone) makes SysConfig fail with "templates declared
+% more than once", because both SDKs are synced to the same commit and declare
+% identical templates. The node SDK is the single source of truth for the CCS build.
+sysConfigOutputDir = regexprep(strrep(syscfgOutputFolder, '\', '/'), '/+$', '');
+sysConfigBuildOptions = sprintf('--output "%s"', sysConfigOutputDir);
+
+% projectSpec requires compiler flags and linker flags as a char vector.
 % Convert cell array to char via string() + strjoin(), then cast to char
 % so downstream functions (strjoin in printProjectSpec) always receive char.
 compiler_defines = string(compiler_defines);
@@ -286,7 +326,7 @@ linker_defines_string = char(strjoin(linker_defines, ' '));
 
 
 % Compiler_flags modification as required by .projectspec
-%replace the 'i' in compiler flags with 'I' : required by .projectSPec
+%replace the 'i' in compiler flags with 'I' : required by .projectSpec
 compiler_flags = strrep(compiler_flags, '-i$', '-I$');
 
 flagsArray = strsplit(compiler_flags, ' ');
@@ -294,6 +334,6 @@ compiler_flags = strjoin(flagsArray, ' ');
 
 
 % Create the .projectspec file
-am13x.printProjectSpec(endianness, products, CGTInstallationDirectory, ccsProjectFolderPath, tokenName, TIDriverPath ,processingUnit, mainSrcDir, projectName, cgtVersion, outputFormat, linker_flags, configFile, projectSpecfileName, cgtPath, deviceID, includeFilesString, configurationName, compiler_defines_string, linker_defines_string, compiler_flags, listOfFilesWithRelativePath, linkerCmdFile);
+am13x.printProjectSpec(endianness, products, CGTInstallationDirectory, ccsProjectFolderPath, tokenName, TIDriverPath ,processingUnit, mainSrcDir, projectName, cgtVersion, outputFormat, linker_flags, configFile, projectSpecfileName, cgtPath, deviceID, includeFilesString, configurationName, compiler_defines_string, linker_defines_string, compiler_flags, listOfFilesWithRelativePath, linkerCmdFile, sysConfigBuildOptions, syscfgSource);
 
 end

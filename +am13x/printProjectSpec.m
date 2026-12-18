@@ -1,4 +1,4 @@
-function printProjectSpec(endianness, products, CGTInstallationDirectory, ccsProjectFolderPath, ~, ~, ~, mainSrcDir, projectName, cgtVersion, outputFormat, linker_flags, ~, projectSpecfileName, ~, deviceID, includeFilesString, configurationName, compiler_defines_string, linker_defines_string, compiler_flags, listOfFilesWithRelativePath, linkerCmdFile)
+function printProjectSpec(endianness, products, CGTInstallationDirectory, ccsProjectFolderPath, ~, ~, ~, mainSrcDir, projectName, cgtVersion, outputFormat, linker_flags, ~, projectSpecfileName, ~, deviceID, includeFilesString, configurationName, compiler_defines_string, linker_defines_string, compiler_flags, listOfFilesWithRelativePath, linkerCmdFile, sysConfigBuildOptions, syscfgSource)
 % PRINTPROJECTSPEC Generates a project specification (.PROJECTSPEC) XML file for Code Composer Studio PROJECT.
 %
 % This function creates a .projectspec file, which is used by Texas Instruments
@@ -86,6 +86,10 @@ fprintf(file, '        endianness="%s"\n', endianness);
 fprintf(file, '        enableSysConfigTool="%s"\n', 'true');
 fprintf(file, '        outputFormat="%s"\n', outputFormat);
 fprintf(file, '        outputType="%s"\n', 'executable');
+if nargin >= 24 && ~isempty(sysConfigBuildOptions)
+    % The schema takes double quotes as &quot; inside the attribute value.
+    fprintf(file, '        sysConfigBuildOptions="%s"\n', strrep(sysConfigBuildOptions, '"', '&quot;'));
+end
 
 % fprintf(file, '        ignoreDefaultDeviceSettings="%s"\n', 'true');
 % fprintf(file, '        ignoreDefaultCCSSettings="%s"\n', 'true');
@@ -97,7 +101,7 @@ fprintf(file, '        >\n');
 
 scope = 'project'; %#ok<NASGU>
 % Write the path variable XML snippet to the .projectspec file
-% Do not emit path variable for COM_TI_AM13E230X_SDK_INSTALL_DIR its conflicting with SDK
+% Do not emit path variable for COM_TI_AM13E230X_SDK_INSTALL_DIR it's conflicting with SDK
 % fprintf(file, '<pathVariable name="%s" path="%s" scope="%s" />\n', tokenName, TIDriverPath , scope);
 
 % Printing the MACRO definition for CCSProjectFolder to make use of relative paths,
@@ -167,14 +171,12 @@ end
 if ~isempty(linkerCmdFile)
     fprintf(file, '    <file action="copy" path="%s" targetDirectory=""/>\n', linkerCmdFile);
 end
-% Add generated files are properly integrated into your CCS project structure
-% Search for .syscfg in model directory and one level down
-syscfgFiles = dir(fullfile(mainSrcDir, '*.syscfg'));          % same folder as .slx
-if ~isempty(syscfgFiles)
-    syscfgPath = fullfile(syscfgFiles(1).folder, syscfgFiles(1).name);
-    [~, syscfgName, syscfgExt] = fileparts(syscfgPath);
-    syscfgFileName = ['../', syscfgName, syscfgExt]; % e.g. '../led_toggle_1Hz_am13x.syscfg'
-    fprintf(file, '    <file action="copy" path="%s" openOnCreation="false" excludeFromBuild="false"/>\n', syscfgFileName);
+% Link the model's source .syscfg (never a copy). The path is relative to the
+% CCS_Project folder, or absolute when the source is on another drive.
+if nargin >= 25 && ~isempty(syscfgSource)
+    ccsProjectDir = fullfile(mainSrcDir, 'CCS_Project');
+    syscfgLinkPath = strrep(am13x.getRelativeFilePath(ccsProjectDir, syscfgSource), '\', '/');
+    fprintf(file, '    <file action="link" path="%s" openOnCreation="false" excludeFromBuild="false"/>\n', syscfgLinkPath);
 end
 
 % print the configFile details to the .projectSpec

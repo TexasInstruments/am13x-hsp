@@ -39,33 +39,30 @@ hEnt = RTW.TflCFunctionEntry;
 [fldrPath,~,~]=fileparts(mfilename("fullpath"));
 targetroot = fullfile(fldrPath,'..','..');
 
-TargetHardware = getpref('AM13xPILpref', 'PILHardware');
-if(strcmpi(TargetHardware, 'AM13E230x'))
-    hEnt.setTflCFunctionEntryParameters( ...
-        'Key', 'code_profile_read_timer', ...
-        'Priority', 100, ...
-        'ImplementationName', 'profileReadTimer', ...
-        'SaturationMode', 'RTW_SATURATE_ON_OVERFLOW', ...
-        'ImplementationSourceFile', 'profiler_timer_am13x.c', ...
-        'ImplementationHeaderFile', 'profiler_timer_am13x.h', ...
-        'ImplementationHeaderPath', fullfile(targetroot, 'include'), ...
-        'ImplementationSourcePath', fullfile(targetroot, 'src'));
+hEnt.setTflCFunctionEntryParameters( ...
+    'Key', 'code_profile_read_timer', ...
+    'Priority', 100, ...
+    'ImplementationName', 'profileReadTimer', ...
+    'SaturationMode', 'RTW_SATURATE_ON_OVERFLOW', ...
+    'ImplementationSourceFile', 'profiler_timer_am13x.c', ...
+    'ImplementationHeaderFile', 'profiler_timer_am13x.h', ...
+    'ImplementationHeaderPath', fullfile(targetroot, 'include'), ...
+    'ImplementationSourcePath', fullfile(targetroot, 'src'));
 
-    hEnt.EntryInfo.CountDirection = 'RTW_TIMER_UP';
-    hEnt.EntryInfo.TicksPerSecond = clockRate;
+hEnt.EntryInfo.CountDirection = 'RTW_TIMER_UP';
+hEnt.EntryInfo.TicksPerSecond = clockRate;
 
-    % Conceptual Args
+% Conceptual Args
 
-    arg = hEnt.getTflArgFromString('y1','uint32');
-    arg.IOType = 'RTW_IO_OUTPUT';
-    hEnt.addConceptualArg(arg);
+arg = hEnt.getTflArgFromString('y1','uint32');
+arg.IOType = 'RTW_IO_OUTPUT';
+hEnt.addConceptualArg(arg);
 
-    % Implementation Args
+% Implementation Args
 
-    arg = hEnt.getTflArgFromString('y1','uint32');
-    arg.IOType = 'RTW_IO_OUTPUT';
-    hEnt.Implementation.setReturn(arg);
+arg = hEnt.getTflArgFromString('y1','uint32');
+arg.IOType = 'RTW_IO_OUTPUT';
+hEnt.Implementation.setReturn(arg);
 
-    hLib.addEntry( hEnt );
-end
+hLib.addEntry( hEnt );
 

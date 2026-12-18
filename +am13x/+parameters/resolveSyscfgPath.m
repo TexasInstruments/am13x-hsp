@@ -15,7 +15,7 @@ function resolvedPath = resolveSyscfgPath(syscfgPath, modelName)
 %
 %   Examples:
 %       % Absolute path - returned as-is
-%       path = resolveSyscfgPath('C:/project/config.syscfg', 'myModel');
+%       path = resolveSyscfgPath('<folder>/config.syscfg', 'myModel');
 %
 %       % Relative path - resolved relative to .slx file location
 %       path = resolveSyscfgPath('./config.syscfg', 'myModel');
@@ -77,21 +77,13 @@ if (length(syscfgPath) >= 2 && syscfgPath(2) == ':')
     isAbsolute = true;
 end
 
-% If absolute, return as-is
-if isAbsolute
-    resolvedPath = syscfgPath;
-    return;
-end
-
-% Path is relative - resolve relative to .slx file directory
-fprintf('[INFO] Path is not absolute, using relative path: %s\n', syscfgPath);
-
-% Get the .slx file location using the same approach as generateSyscfgFiles
+% Get the .slx file location (needed both to resolve relative paths and to
+% build the model-relative fallback for absolute paths).
 try
     slxFile = get_param(modelName, 'FileName');
 catch
     error('am13x:resolveSyscfgPath:ModelNotFound', ...
-        'Could not determine model file location for "%s". Unable to resolve relative path: %s', ...
+        'Could not determine model file location for "%s". Unable to resolve path: %s', ...
         modelName, syscfgPath);
 end
 
@@ -101,37 +93,53 @@ if ~isempty(slxFile)
     fprintf('[INFO] Model directory: %s\n', modelDir);
 else
     error('am13x:resolveSyscfgPath:ModelNotFound', ...
-        'Could not determine model directory for "%s". Unable to resolve relative path: %s', ...
+        'Could not determine model directory for "%s". Unable to resolve path: %s', ...
         modelName, syscfgPath);
 end
 
-% Resolve the relative path
-resolvedPath = fullfile(modelDir, syscfgPath);
+if isAbsolute
+    % Absolute path - return as-is (may be machine-specific).
+    resolvedPath = syscfgPath;
+    fprintf('[INFO] Path is absolute, using as-is: %s\n', resolvedPath);
+else
+    % Path is relative - resolve relative to .slx file directory.
+    fprintf('[INFO] Path is not absolute, using relative path: %s\n', syscfgPath);
 
-% Normalize the path (resolve ./ and ../) without using Java
-% Use what() to get the canonical path on Windows
-try
-    % Get file info which returns canonical path
-    [fPath, fName, fExt] = fileparts(resolvedPath);
-    if exist(fPath, 'dir')
-        % Change to the directory to get its canonical path
-        currentDir = pwd;
-        cd(fPath);
-        canonicalDir = pwd;
-        cd(currentDir);
-        resolvedPath = fullfile(canonicalDir, [fName, fExt]);
+    resolvedPath = fullfile(modelDir, syscfgPath);
+
+    % Normalize the path (resolve ./ and ../) without using Java
+    try
+        [fPath, fName, fExt] = fileparts(resolvedPath);
+        if exist(fPath, 'dir')
+            currentDir = pwd;
+            cd(fPath);
+            canonicalDir = pwd;
+            cd(currentDir);
+            resolvedPath = fullfile(canonicalDir, [fName, fExt]);
+        end
+    catch
+        % Keep the fullfile result if normalization fails (directory may not exist yet)
     end
-catch
-    % If the above fails, keep the fullfile result
-    % This handles cases where the directory doesn't exist yet
+
+    fprintf('[INFO] Resolved to: %s\n', resolvedPath);
 end
 
-fprintf('[INFO] Resolved to: %s\n', resolvedPath);
-
-% Validate that the resolved file exists
+% Validate that the resolved file exists. If not, fall back to the
+% model-relative .syscfg file (<modelDir>/<modelName>.syscfg), which is how
+% every example is linked (modelName.syscfg beside modelName.slx). This lets
+% a model saved on another machine with a machine-specific absolute path
+% (for example a developer's <drive>:\Work\... folder) still build on this machine.
 if ~exist(resolvedPath, 'file')
+    if ~isempty(modelDir)
+        fallbackPath = fullfile(modelDir, [modelName, '.syscfg']);
+        if exist(fallbackPath, 'file')
+            fprintf('[INFO] SysConfig file not found at resolved path; using model-relative fallback: %s\n', fallbackPath);
+            resolvedPath = fallbackPath;
+            return;
+        end
+    end
     error('am13x:resolveSyscfgPath:FileNotFound', ...
-        'SysConfig file does not exist at resolved path:\n  Relative path: %s\n  Model directory: %s\n  Resolved path: %s', ...
+        'SysConfig file does not exist at resolved path:\n  Configured path: %s\n  Model directory: %s\n  Resolved path: %s', ...
         syscfgPath, modelDir, resolvedPath);
 end
 

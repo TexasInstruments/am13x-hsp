@@ -1,8 +1,8 @@
 function setSerialPort(~, hDlg, tag, ~)
-% SETPILCOMPORT - Callback to set COM port to AM13xPILpref preference
+% SETSERIALPORT - Callback to set COM port to AM13xPILpref preference
 %
 % Syntax:
-%   am13e2x.parameters.setSerialPort(hObj, hDlg, tag, ~)
+%   am13x.parameters.setSerialPort(hObj, hDlg, tag, ~)
 %
 % Parameters:
 %   hObj - Handle to the object
@@ -10,7 +10,7 @@ function setSerialPort(~, hDlg, tag, ~)
 %   tag  - Tag of the widget
 %   ~    - Unused parameter
 %
-% See also: am13e2x.parameters.setSerialBaud
+% See also: am13x.parameters.setSerialBaud
 
 %  Copyright (C) 2026 Texas Instruments Incorporated
 %

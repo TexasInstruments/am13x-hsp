@@ -1,10 +1,10 @@
 function onAfterCodegenHook(hCS,buildInfo)
-%ONAFTERCODEGENHOOK Creates an archive of Embeded Coder Generated Files
+%ONAFTERCODEGENHOOK Creates an archive of Embedded Coder Generated Files
 %
 %This function generates an archive of all the Simulink generated files
 %This file generates a bat file to create a library of Simulink generated C
 %files. The Makefiles link command will be replaced by a call to the bat
-%file gnerated here.
+%file generated here.
 
 %  Copyright (C) 2026 Texas Instruments Incorporated
 %
@@ -40,15 +40,19 @@ function onAfterCodegenHook(hCS,buildInfo)
 try
     am13x.generateSyscfgFiles(hCS, buildInfo);
 catch ME
-    error(['SysConfig generation failed: %s. Set absolute SysConfig path by navigating to ' ...
-        'Hardare Settings -> Hardware Implementation -> Target Hardware Resources -> Sysconfig -> Sysconfig Project File.  '], ME.message);
+    error(['SysConfig generation failed: %s. '], ME.message);
 end
 
-% Get the linker command directory from environment
-linkerCmdDir = getenv('LINKERCMDDIR');
+% Series specific SDK folders of the selected hardware board
+series = am13x.internal.seriesInfo(get_param(hCS, 'HardwareBoard'));
+if isempty(series.sdkRoot)
+    error('am13x:onAfterCodegen:sdkNotSet', ...
+        '%s environment variable is not set (needed for %s). Run hsp_am13x_setup.', ...
+        series.sdkEnvVar, series.hardwareBoard);
+end
 
-% Ensure proper path format with forward slashes
-linkerCmdDir = strrep(linkerCmdDir, '\', '/');
+% Linker command directory, forward slashes
+linkerCmdDir = series.linkerCmdDir;
 
 toolchain = buildInfo.getBuildToolInfo('ToolchainInfo');
 toolchainName = toolchain.Name;
@@ -77,13 +81,16 @@ elseif isGCCToolchain
     buildInfo.addCompileFlags('-Wno-unused-variable');
     buildInfo.addSourceFiles({'gcc_arm_syscalls.c'}, fullfile(rootDir, 'src'));
 elseif isTIClangToolchain
-    % TI ARM Clang: uses .cmd files passed with -Wl prefix
+    % TI ARM Clang: the toolchain is shared by all series. SDK folders and
+    % libraries of the board are added here, then the .cmd file (-Wl prefix).
+    addTIClangLinkFlags(hCS, buildInfo, series);
     linkerCmdFile = ['"', linkerCmdDir, '/linker_m33_ti_arm_clang.cmd"'];
     buildInfo.addLinkFlags(['-Wl,', linkerCmdFile]);
     buildInfo.addIncludePaths(fullfile(getenv('MCUSDK_INCLUDE'), 'compiler', 'm33_ti_arm_clang'));
     buildInfo.addCompileFlags('-Wno-unused-variable');
 else
     % TI ARM Clang: default case
+    addTIClangLinkFlags(hCS, buildInfo, series);
     linkerCmdFile = ['"', linkerCmdDir, '/linker_m33_ti_arm_clang.cmd"'];
     buildInfo.addLinkFlags(['-Wl,', linkerCmdFile]);
     buildInfo.addIncludePaths(fullfile(getenv('MCUSDK_INCLUDE'), 'compiler', 'm33_ti_arm_clang'));
@@ -94,14 +101,12 @@ end
 buildInfo.addIncludePaths(getenv('TMU_INCLUDE'));
 buildInfo.addIncludePaths(getenv('CMSISDSP_INCLUDE'));
 buildInfo.addIncludePaths(getenv('CMSISCORE_INCLUDE'));
-buildInfo.addIncludePaths(getenv('HAL_INCLUDE'));
-buildInfo.addIncludePaths(getenv('HALCFG_INCLUDE'));
-
-
+buildInfo.addIncludePaths(series.halInclude);
+buildInfo.addIncludePaths(series.halCfgInclude);
 
 % Add defines
-baudRate = getpref('AM13xPILpref', 'Baud');
-addDefines(buildInfo,  ['-DAM13x_BAUDRATE=' baudRate], 'SkipForSil');
+% Selects the device headers in am13x_main.h
+addDefines(buildInfo, ['-D' series.cDefine]);
 % Since we are use semi-hosting (libsysbm.a)
 addDefines(buildInfo, '-D_DLIB_FILE_DESCRIPTOR', 'SkipForSil');
 
@@ -119,12 +124,12 @@ h          = coder.internal.ModelCodegenMgr.getInstance(getModel(hCS));
 xil_info   = h.MdlRefBuildArgs.XilInfo;
 isRefModel = ~strcmpi(get_param(modelName, 'ModelReferenceTargetType'), 'NONE');
 isExternalMode = false;
+isExternalModeAny = strcmpi(get_param(modelName, 'SimulationMode'), 'external');
 
 if isIARToolchain
     skipCCSProject = true;
 else
-    simMode        = get_param(modelName, 'SimulationMode');
-    isExternalMode = strcmpi(simMode, 'external');
+    isExternalMode = isExternalModeAny;
     skipCCSProject = xil_info.IsPil || xil_info.IsSil || isRefModel || isExternalMode;
 end
 
@@ -136,9 +141,34 @@ if isExternalMode
     validateExternalModeBuildConfig(hCS, buildInfo);
 end
 
+% The serial port of the XCP link is a HAL UART of the SysConfig file
+if isExternalModeAny
+    am13x.internal.configureHostLinkUart(modelName, buildInfo);
+end
+
 if ~skipCCSProject
     am13x.createCCSproject(hCS, buildInfo);
 end
+end
+
+%% -----------------------------------------------------------------------
+function addTIClangLinkFlags(hCS, buildInfo, series)
+% ADDTICLANGLINKFLAGS  Add the SDK library folders and libraries of the board.
+%
+% The TI ARM Clang toolchain is shared by all device series and has no SDK
+% paths or libraries. They depend on the board, so they are added here.
+% 'Debug' build configuration links the Debug SDK libraries, every other
+% configuration links the Release ones.
+
+libConfig = 'Release';
+try
+    if strcmpi(get_param(hCS.getModel, 'BuildConfiguration'), 'Debug')
+        libConfig = 'Debug';
+    end
+catch
+    % Build configuration not readable, keep the Release libraries
+end
+buildInfo.addLinkFlags(am13x.internal.sdkLinkFlags(series, libConfig));
 end
 
 %% -----------------------------------------------------------------------

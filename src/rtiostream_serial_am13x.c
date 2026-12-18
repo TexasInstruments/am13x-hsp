@@ -1,11 +1,12 @@
 /**
 * \file  rtiostream_serial_am13x.c
-* \brief rtIOStream serial implementation for AM13E230X device
+* \brief rtIOStream serial implementation for AM13E230X / AM13E232X devices
 *
 * This file implements the rtIOStream interface for MATLAB/Simulink
 * Processor-in-the-Loop (PIL) and External Mode communication over UART.
 * It provides a ring buffer based receive mechanism with interrupt-driven
-* UART reception and polling-based transmission.
+* UART reception and polling-based transmission. The UART itself (peripheral,
+* pins, baud rate) is configured in SysConfig.
 */
 
 /********************************************************************
@@ -46,10 +47,10 @@
 /* SDK includes */
 #include "Uart_Hal.h"
 #include "arch_interrupt.h"
-#include "dl_gpio.h"
 #include "dl_unicommuart.h"
-/* SysConfig generated include */
+/* SysConfig generated includes (HAL UART instance, pins, baud rate, clock) */
 #include "ti_sdk_dl_config.h"
+#include "ti_sdk_hal_config.h"
 /* STD includes */
 #include <stdbool.h>
 
@@ -60,28 +61,24 @@
 #define RTIO_STREAM_FIFO_SIZE          1024U
 #define RTIO_STREAM_HAL_RX_BUFFER_SIZE   8U
 
-/* UART pin configuration for E2 version */
-#define RTIO_STREAM_UART_INSTANCE       UC4_INST_PTR
-#define RTIO_STREAM_UART_IRQn           UC4_INT_IRQn
-#define RTIO_STREAM_UART_IRQ_HANDLER    UC4_IRQHandler
-
-#define RTIO_STREAM_UART_TX_PINCM       IOMUX_PINCM_PA0
-#define RTIO_STREAM_UART_TX_FUNC        IOMUX_PA0_UC4_TX_SDA_PICO
-#define RTIO_STREAM_UART_RX_PINCM       IOMUX_PINCM_PA1
-#define RTIO_STREAM_UART_RX_FUNC        IOMUX_PA1_UC4_RX_SCL_SCLK
-
-/* UART communication parameters */
-#define APPEND_U_IMPL(x) x##U
-#define APPEND_U(x) APPEND_U_IMPL(x)
-
-#if defined(AM13x_BAUDRATE)
-#define RTIO_STREAM_UART_BAUDRATE_BPS   APPEND_U(AM13x_BAUDRATE)
-#else
-#define RTIO_STREAM_UART_BAUDRATE_BPS   5000000U
+/*
+* The UART is configured in SysConfig (/hal_drivers/uart): peripheral, pins,
+* baud rate and input clock come from ti_sdk_hal_config.h. The HSP build passes
+* the name of the SysConfig instance and the number of its UNICOMM peripheral:
+*   AM13x_HOST_UART_NAME   SysConfig instance name, e.g. APP_UART_HAL_0
+*   AM13x_HOST_UART_UC     UNICOMM number, e.g. 4 for UC4
+*/
+#if !defined(AM13x_HOST_UART_NAME) || !defined(AM13x_HOST_UART_UC)
+#error "Add a HAL UART (/hal_drivers/uart) to the SysConfig file for PIL and External mode."
 #endif
 
-/* Uart is driven by SEMI CLK source*/
-#define RTIO_STREAM_UART_INPUT_CLOCK_HZ SEMIMCLK_FREQ_HZ
+#define RTIO_STREAM_CAT_(a, b, c)       a##b##c
+#define RTIO_STREAM_CAT(a, b, c)        RTIO_STREAM_CAT_(a, b, c)
+
+#define RTIO_STREAM_UART_HAL_INSTANCE   RTIO_STREAM_CAT(SYSCFG_HAL_, AM13x_HOST_UART_NAME, _Instance)
+#define RTIO_STREAM_UART_INSTANCE       ((DL_UNICOMM_Inst_Regs *)RTIO_STREAM_CAT(SYSCFG_HAL_, AM13x_HOST_UART_NAME, _HWREGPTR))
+#define RTIO_STREAM_UART_IRQn           RTIO_STREAM_CAT(UC, AM13x_HOST_UART_UC, _INT_IRQn)
+#define RTIO_STREAM_UART_IRQ_HANDLER    RTIO_STREAM_CAT(UC, AM13x_HOST_UART_UC, _IRQHandler)
 
 
 /* ========================================================================== */
@@ -96,8 +93,8 @@ static volatile uint32_t rtioStream_RxTail = 0U;
 /* HAL RX buffer */
 static uint8_t rtioStream_HalRxBuffer[RTIO_STREAM_HAL_RX_BUFFER_SIZE];
 
-/* HAL UART instance */
-static Uart_Hal_InstanceType rtioStream_UartInstance = {0};
+/* HAL UART instance, defined by the SysConfig generated code */
+#define rtioStream_UartInstance         RTIO_STREAM_UART_HAL_INSTANCE
 
 /* ========================================================================== */
 /*                 Private Function Prototypes                                */
@@ -221,26 +218,8 @@ int rtIOStreamOpen(int argc, void *argv[])
     Arch_Interrupt_Disable(RTIO_STREAM_UART_IRQn);
     Arch_Interrupt_Clear(RTIO_STREAM_UART_IRQn);
 
-    /* Configure Tx/Rx pins. To be done before HAL init to avoid undefined state */
-    DL_GPIO_initPeripheralOutputFunction(
-        RTIO_STREAM_UART_TX_PINCM, RTIO_STREAM_UART_TX_FUNC);
-    DL_GPIO_initPeripheralInputFunction(
-        RTIO_STREAM_UART_RX_PINCM, RTIO_STREAM_UART_RX_FUNC);
-
-    /* Get HAL param handle with defaults */
-    Uart_Hal_InitParamsType uartInitParams;
-    Uart_Hal_InitParamsSetDefault(&uartInitParams);
-
-    /* Configure required UART params */
-    uartInitParams.HwRegsPtr = RTIO_STREAM_UART_INSTANCE;
-    uartInitParams.BaudRateBps = RTIO_STREAM_UART_BAUDRATE_BPS;
-    uartInitParams.InputClockHz = RTIO_STREAM_UART_INPUT_CLOCK_HZ;
-
-    /* Initialize UART HAL */
-    sint32 status = Uart_Hal_Init(&rtioStream_UartInstance, &uartInitParams);
-    if (status != UART_HAL_ERROR_NONE) {
-        return RTIOSTREAM_ERROR;
-    }
+    /* The UART (pins, baud rate, HAL instance) was set up by SYSCFG_HAL_Init()
+    * at startup, from the HAL UART of the SysConfig file. */
 
     /* Initialize state */
     rtioStream_RxBufferInit();

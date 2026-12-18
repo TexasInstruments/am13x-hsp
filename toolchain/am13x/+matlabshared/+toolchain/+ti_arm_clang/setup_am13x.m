@@ -1,5 +1,5 @@
 function setup_am13x
-% SETUP Add TI Tools path to an environment variables to a makefile
+% SETUP Add TI Tools path to environment variables to a makefile
 
 %  Copyright (C) 2025-2026 Texas Instruments Incorporated
 %

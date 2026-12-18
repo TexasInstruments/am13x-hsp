@@ -134,6 +134,14 @@ classdef detectEmbeddedTools < handle
         end
 
         % -----------------------------------------------------------------
+        function results = detectSysConfigOnly(obj)
+            % DETECTSYSCONFIGONLY  Detects SysConfig installs only (fast, no IAR scan).
+            obj.assertWindows();
+            obj.detectSysConfig();
+            results = obj.sysconfigResults;
+        end
+
+        % -----------------------------------------------------------------
         function results = getResults(obj)
             % GETRESULTS  Returns struct with .ccs / .tiClang / .am13x / .iar / .gcc
             results.ccs       = obj.ccsResults;
@@ -557,7 +565,7 @@ classdef detectEmbeddedTools < handle
         function ver = extractVersionFromDirName(~, name)
             % Extracts version string from folder names like:
             %   ti-cgt-armllvm_4.0.4.LTS  -> '4.0.4.LTS'
-            %   am13e230x_sdk_26_00_00_04  -> '26_00_00_04'
+            %   am13e2x_sdk_26_02_00_06    -> '26_02_00_06'
             tok = regexp(name, '[_-](\d+[\d._-]+)$', 'tokens', 'once');
             if ~isempty(tok)
                 ver = tok{1};

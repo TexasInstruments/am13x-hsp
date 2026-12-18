@@ -11,7 +11,7 @@ function setSyscfgPath(modelName, syscfgPath)
 %
 %   Example:
 %       % Set the SysConfig path for a model
-%       am13x.setSyscfgPath('my_model', 'C:\Projects\my_project\config.syscfg');
+%       am13x.setSyscfgPath('my_model', '<folder>\config.syscfg');
 %
 %       % Verify it was set
 %       path = am13x.getSyscfgPath('my_model');

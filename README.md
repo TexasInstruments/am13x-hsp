@@ -24,6 +24,9 @@ Design models in Simulink, generate code using Embedded Coder, and run the execu
 - Processor-in-the-loop (PIL) with Profiling
 - Monitor and tune (External mode)
 - Hardware Interrupt block for custom interrupt handlers
+- Peripheral blocks: GPIO In/Out, ADC Read, PWM, UART (driverlib and HAL) Read/Write
+- SysConfig parameter export (`syscfg_all_params.json`) so blocks read instance names and pins from the `.syscfg`
+- Support for AI coding agents (`AGENTS.md`, skills, `am13x.agent.*` functions)
 
 **Supported Toolchains:**
 - TI ARM Clang
@@ -33,6 +36,7 @@ Design models in Simulink, generate code using Embedded Coder, and run the execu
 ## Supported Devices
 
 - [AM13E230x LaunchPad](https://www.ti.com/tool/LP-AM13E230)
+- AM13E232x LaunchPad (AM13E232N9, TI ARM Clang only)
 
 ## Setup Instructions
 
@@ -40,13 +44,13 @@ Design models in Simulink, generate code using Embedded Coder, and run the execu
 
 | # | Name | Version | Download Links |
 |---|------|---------|----------------|
-| 1 | Code Composer Studio | 21.0.0 | https://www.ti.com/tool/download/CCSTUDIO/21.0.0 |
-| 2 | TI-ARM-CLANG compiler | v5.1.1.LTS | Included with CCS (e.g., ccs2100\ccs\tools\compiler\ti-cgt-armllvm_5.1.1.LTS) |
+| 1 | Code Composer Studio | 21.1.0 | https://dr-download.ti.com/software-development/ide-configuration-compiler-or-debugger/MD-J1VdearkvK/21.1.0/CCS_21.1.0.00012_win.zip |
+| 2 | TI-ARM-CLANG compiler | v5.1.1.LTS | Included with CCS (e.g., ccs2110\ccs\tools\compiler\ti-cgt-armllvm_5.1.1.LTS) |
 | 3 | ARM GNU Compiler Collection | 15.2.rel1 | https://developer.arm.com/-/media/Files/downloads/gnu/15.2.rel1/binrel/arm-gnu-toolchain-15.2.rel1-mingw-w64-x86_64-arm-none-eabi.zip |
 | 4 | IAR Embedded Workbench for Arm | 9.70.1 | https://updates.iar.com/?product=EWARM<br>[Patch](https://netstorage.iar.com/FileStore/STANDARD/001/004/200/ti_patch_AM13E230x_2_20260304.zip) if EWARM v9.70 or lesser |
-| 5 | AM13E2X-SDK | 26_01_00 | https://dr-download.ti.com/software-development/software-development-kit-sdk/MD-RnlgGIB5Yq/26.01.00.03.STS/am13e230x_sdk_26_01_00_03_STS-windows-x64-installer.exe |
-| 6 | TI System Configuration Tool | 1.28.0 | https://www.ti.com/tool/download/SYSCONFIG/1.28.0.4712 |
-| 7 | MATLAB | R2024b or higher | https://www.mathworks.com/downloads |
+| 5 | AM13E2X-SDK | 26_02_00_06 | https://dr-download.ti.com/software-development/software-development-kit-sdk/MD-RnlgGIB5Yq/26.02.00.06.STS/am13e2x_sdk_26_02_00_06_STS-windows-x64-installer.exe |
+| 6 | TI System Configuration Tool | 1.29.1 | https://dr-download.ti.com/software-development/ide-configuration-compiler-or-debugger/MD-nsUM6f7Vvb/1.29.1.4896/sysconfig-1.29.1_4896-setup.exe |
+| 7 | MATLAB | R2024b to R2026b | https://www.mathworks.com/downloads |
 | 8 | MinGW-w64 | 8.1+ (R2025b)<br>14.2+ (R2026a) | https://in.mathworks.com/matlabcentral/fileexchange/52848-matlab-support-for-mingw-w64-c-c-fortran-compiler |
 
 **Note:** SysConfig/Syscfg will be used as an alias for TI System Configuration Tool in documentation.
@@ -55,24 +59,24 @@ Design models in Simulink, generate code using Embedded Coder, and run the execu
 
 1. **Install Prerequisites:**
 
-   **Code Composer Studio 21.0.0:**
-   - Download CCS_21.0.0.00014_win.zip from https://www.ti.com/tool/download/CCSTUDIO
-   - Extract and run `ccs_setup_21.0.0.00014.exe`
-   - Use Installation Directory: `C:\ti\ccs2100`
+   **Code Composer Studio 21.1.0:**
+   - Download CCS_21.1.0.00012_win.zip from the link in the table above
+   - Extract and run the CCS setup executable from the zip
+   - Use Installation Directory: `C:\ti\ccs2110`
    - Select Components: 'AM13x Arm-based microcontrollers'
    - Complete installation (approx. 10 mins)
 
    **AM13E2X SDK:**
-   - Download `am13e230x_sdk_26_01_00_03_STS-windows-x64-installer.exe` from https://dr-download.ti.com/software-development/software-development-kit-sdk/MD-RnlgGIB5Yq/26.01.00.03.STS/am13e230x_sdk_26_01_00_03_STS-windows-x64-installer.exe
+   - Download the AM13E2X SDK 26.02.00.06 installer (`am13e2x_sdk_26_02_00_06_STS-windows-x64-installer.exe`) from the link in the table above
    - Run installer with Installation Directory: `C:\ti`
    - Complete installation (approx. 5 mins)
 
    **TI System Configuration Tool:**
-   - Download `sysconfig-1.28.0_4712-setup.exe` from https://www.ti.com/tool/download/SYSCONFIG/1.28.0.4712
+   - Download `sysconfig-1.29.1_4896-setup.exe` from the link in the table above
    - Run installer with Installation Directory: `C:\ti`
 
    **MATLAB/Simulink:**
-   - Install R2024b or higher with: MATLAB Coder, Simulink Coder, Embedded Coder
+   - Install R2024b to R2026b with: MATLAB Coder, Simulink Coder, Embedded Coder
    - Optional: Motor Control Blockset, Simscape, Simscape Electrical
    - Required: MinGW-w64 (for MEX compiler and make utility)
 
@@ -80,7 +84,20 @@ Design models in Simulink, generate code using Embedded Coder, and run the execu
 
    Choose one of the following methods:
 
-   **Method 1: Download via MATLAB Add-On Explorer**
+   **Method 1: Download from GitHub**
+   - Search 'am13x-hsp' on GitHub
+   - Click on the repository under Texas Instruments' official account
+   - Go to **Releases** and download the zip file
+   - Alternatively, clone the repo or download zip of the main branch
+
+   **Method 2: Direct Download from MathWorks File Exchange**
+   - In your browser, search Embedded Coder Hardware Support Package for TI AM13x and click on the first MathWorks link
+   - The link should look like, https://in.mathworks.com/matlabcentral/fileexchange/{random-digits}-embedded-coder-hardware-support-package-for-ti-am13x with a random number in the place of {random-digits} inside the link.
+   - Click **Download**
+   - Sign in using your MathWorks Account when prompted
+   - Download the zip file
+
+   **Method 3: Download via MATLAB Add-On Explorer**
    - Open MATLAB
    - Click **Add-Ons** → **Get Hardware Support Packages**
    - In the Add-On Explorer window, use the 'Search for add-ons' field to search for 'AM13x'
@@ -90,19 +107,6 @@ Design models in Simulink, generate code using Embedded Coder, and run the execu
      > **Important:** Do NOT use **Add** → **Add to MATLAB (Download and add to path)**
    - Sign in using your MathWorks Account when prompted
    - Download the zip file
-
-   **Method 2: Direct Download from MathWorks File Exchange**
-   - In your browser, search Embedded Coder Hardware Support Package for TI AM13x and click on the first MathWorks link
-   - The link should look like, https://in.mathworks.com/matlabcentral/fileexchange/{random-digits}-embedded-coder-hardware-support-package-for-ti-am13x with a random number in the place of {random-digits} inside the link.
-   - Click **Download**
-   - Sign in using your MathWorks Account when prompted
-   - Download the zip file
-
-   **Method 3: Download from GitHub**
-   - Search 'am13x-hsp' on GitHub
-   - Click on the repository under Texas Instruments' official account
-   - Go to **Releases** and download the zip file
-   - Alternatively, clone the repo or download zip of the main branch
 
    > **Note:** Depending on the download method, the folder name after extraction may vary. For consistency, we use `am13x-hsp-xxxxxxx` as the folder name in these instructions.
 
@@ -118,7 +122,7 @@ Design models in Simulink, generate code using Embedded Coder, and run the execu
      ```
      HSP AM13x setup...
      Path validation: Success!
-     Installed TI ARM CLANG and IAR ARM toolchains!
+     Active toolchains: TI ARM CLANG, IAR, GCC ARM
      Setup complete! To get started, explore the example models in the /examples/ folder.
      ```
 
@@ -126,10 +130,19 @@ Design models in Simulink, generate code using Embedded Coder, and run the execu
 
 ### Uninstall:
 
-Run `hsp_am13x_uninstall` from MATLAB command window, then delete installation folder.
+Run `hsp_am13x_remove` from MATLAB command window, then delete installation folder.
+
+## Using an AI coding agent
+
+The package carries instructions for AI coding agents: [`AGENTS.md`](AGENTS.md) (entry point) and the skills in `.agents/skills/`. Point your agent at the package folder. Agents that read `AGENTS.md` pick it up on their own; other agents can be told to read it first.
+
+- Give the agent a MATLAB. For the MATLAB MCP server, copy [`mcp.json.example`](mcp.json.example) to `.mcp.json` in your working folder and replace the executable path.
+- The agent's MATLAB is a separate process from yours. It runs `am13x.agent.doctor` first and repairs its own session with `am13x.agent.refreshSession`.
+- These functions also work without an agent: `am13x.agent.doctor`, `refreshSession`, `setupAuto`, `newModel`, `checkModel`, `captureSerial`.
+- Maintainers: run `checkDocs` (folder `test`) before a release.
 
 ## Documentation
-After downloading the package, click on TI_AM13X_HSP_USER_GUIDE.html file at the root level, or directly go to the doc\html\chapter_1_introduction\introduction_am13x.html path to open the detailed documentation
+After downloading the package, click on TI_AM13X_HSP_USER_GUIDE.html file at the root level, or directly go to the doc\html\chapter_1_introduction\introduction_am13x.html path to open the detailed documentation. Chapter 10 of the user guide covers working with an AI coding agent.
 
 ### Build Configuration
 - Default: TI ARM Clang Compiler AM13x | gmake

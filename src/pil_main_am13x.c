@@ -1,9 +1,9 @@
 /**
 * \file  pil_main_am13x.c
-* \brief PIL main entry point for AM13E230X device
+* \brief PIL main entry point for AM13E230X / AM13E232X devices
 *
 * This file provides the main entry point for Processor-in-the-Loop (PIL)
-* simulation with MATLAB/Simulink on AM13E230X device.
+* simulation with MATLAB/Simulink on AM13E230X / AM13E232X devices.
 */
 
 /********************************************************************
@@ -45,6 +45,7 @@
 #include "device.h"
 /* SysConfig generated include */
 #include "ti_sdk_dl_config.h"
+#include "ti_sdk_hal_config.h"
 
 
 /* ========================================================================== */
@@ -52,39 +53,14 @@
 /* ========================================================================== */
 
 /*
-* Initialize AM13E230X device and peripherals
+* Initialize the device and peripherals
 */
-
-void SYSCFG_DL_FLASH_init(void)
-{
-    // Disable cache before changing wait states
-    DL_FRI_disableDLB();
-    DL_FRI_disableCache();
-
-    #if defined(MCLK_FREQ_HZ)
-    #if   (MCLK_FREQ_HZ == 250000000)
-    /* 250MHz - 4 wait states */
-    DL_FRI_setReadWaitStates(0x4);
-
-    #elif (MCLK_FREQ_HZ == 200000000)
-    /* 200MHz - 3 wait states */
-    DL_FRI_setReadWaitStates(0x3);
-
-    #else
-    #error "Unsupported MCLK_FREQ_HZ value"
-    #endif
-    #endif
-
-    // Enable cache to improve performance of code executed from flash.
-    DL_FRI_enableDLB();
-    DL_FRI_enableCache();
-}
-
-
 static void pil_DeviceInit(void)
 {
     Device_Init();
-    SYSCFG_DL_init(); /* Only clock configured, no UART config done */
+    SYSCFG_DL_init();
+    /* HAL peripherals of the SysConfig file, e.g. the UART of the rtIOStream */
+    (void)SYSCFG_HAL_Init();
 }
 
 /* ========================================================================== */

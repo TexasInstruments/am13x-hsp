@@ -16,7 +16,7 @@ function hsp_am13x_setup_cli(options)
 %       GCCARMPath      - Path to GCC ARM compiler
 %       IARRootPath     - Path to IAR Embedded Workbench root directory
 %                         (the ARM toolchain path is derived automatically as <IARRootPath>/arm)
-%       MCUSDKPath      - Path to AM13E230x MCU SDK installation
+%       MCUSDKPath      - Path to AM13E2x MCU SDK installation
 %       SysConfigPath   - Path to SysConfig tool
 %
 %   Examples:
@@ -27,15 +27,15 @@ function hsp_am13x_setup_cli(options)
 %       hsp_am13x_setup_cli(MCUSDKPath='C:/ti/new_sdk')
 %
 %       % Override multiple paths
-%       hsp_am13x_setup_cli(CCSPath='C:/ti/ccs2100', MCUSDKPath='C:/ti/mcu_sdk')
+%       hsp_am13x_setup_cli(CCSPath='C:/ti/ccs2110', MCUSDKPath='C:/ti/am13e2x_sdk_26_02_00_06')
 %
 %       % Override all paths
-%       hsp_am13x_setup_cli(CCSPath='C:/ti/ccs2100', ...
-%                           TIARMClangPath='C:/ti/compiler', ...
+%       hsp_am13x_setup_cli(CCSPath='C:/ti/ccs2110', ...
+%                           TIARMClangPath='C:/ti/ccs2110/ccs/tools/compiler/ti-cgt-armllvm_5.1.1.LTS', ...
 %                           GCCARMPath ='C:/arm-gnu-toolchain-15.2.rel1-mingw-w64-x86_64-arm-none-eabi', ...
 %                           IARRootPath='C:/iar/ewarm-9.70.1', ...
-%                           MCUSDKPath='C:/ti/sdk', ...
-%                           SysConfigPath='C:/ti/syscfg')
+%                           MCUSDKPath='C:/ti/am13e2x_sdk_26_02_00_06', ...
+%                           SysConfigPath='C:/ti/sysconfig_1.29.1')
 %
 
 %  Copyright (C) 2026 Texas Instruments Incorporated
@@ -190,6 +190,16 @@ if ~gccArmPathProvided
     gccArmPath = "";
 end
 
+% Warn when the final paths are not the latest versions. Setup continues.
+try
+    [~, versionMsg] = am13x.setup.checkToolVersions(mcusdkPath, syscfgPath, ccsPath, tiArmClangPath, iarRootPath);
+    if ~isempty(versionMsg)
+        fprintf(2, '\n[WARN] %s\n\n', versionMsg);
+    end
+catch ME
+    fprintf('[INFO] Tool version check skipped: %s\n', ME.message);
+end
+
 % Save the paths to configuration file for future use
 try
     am13x.setup.setConfig(ccsPath, tiArmClangPath, iarRootPath, gccArmPath, mcusdkPath, syscfgPath);
@@ -284,20 +294,13 @@ end
 
 %% Helper function to add HSP paths to the MATLAB environment
 function addHSPPaths(tgtDir)
-% Add paths to the MATLAB environment !
+% Add paths to the MATLAB environment (shared list: am13x.setup.hspPathList)
 
-addpath(tgtDir);
-addpath(fullfile(tgtDir, 'registry'));
-addpath(fullfile(tgtDir, 'src'));
-addpath(genpath(fullfile(tgtDir, 'blocks')));
-addpath(genpath(fullfile(tgtDir, 'examples')));
-addpath(genpath(fullfile(tgtDir, 'toolchain')));
-addpath(genpath(fullfile(tgtDir, 'doc')));
-addpath(fullfile(tgtDir, 'code_replacement'));
+addpath(tgtDir);   % makes the +am13x package resolvable from this root
+am13x.setup.addPaths(tgtDir);
 
 setpref('AM13xPILpref','COMport', 'COM1');
 setpref('AM13xPILpref','Baud', '115200');
-setpref('AM13xPILpref', 'PILHardware', 'AM13E230X');
 
 setpref('MultiCore', 'Core', 'Core0');
 
@@ -307,85 +310,16 @@ end
 function setupEnvironmentVariables(tgtDir, tool_install_path, tool_install_path_iar, tool_install_path_gcc, tiArmClangPathProvided, iarRootPathProvided, gccArmPathProvided, mcusdkPath, syscfgPath)
 disp('Setting up environment variables...');
 
-% Normalize path helper: ensure char type and forward slashes
-normalize = @(p) convertStringsToChars(strrep(string(p), '\', '/'));
+% Single source of truth for the variable names and values, shared with
+% am13x.agent.refreshSession (am13x.setup.getEnvironmentVariables).
+if tiArmClangPathProvided, ccsRoot = string(tool_install_path{1}); tiRoot = string(tool_install_path{2}); else, ccsRoot = ""; tiRoot = ""; end
+if iarRootPathProvided, iarRoot = string(tool_install_path_iar{1}); else, iarRoot = ""; end
+if gccArmPathProvided, gccRoot = string(tool_install_path_gcc{1}); else, gccRoot = ""; end
+envVars = am13x.setup.getEnvironmentVariables(mcusdkPath, syscfgPath, ccsRoot, tiRoot, iarRoot, gccRoot);
 
-% Normalize common paths
-sdkPath = normalize(mcusdkPath);
-syscfgPathNorm = normalize(syscfgPath);
-
-% Derived paths from SDK
-linkerPath = normalize(fullfile(sdkPath, 'ti_sdk_config', 'am13e230x', 'default'));
-tmuPath = normalize(fullfile(sdkPath, 'source', 'mathlib', 'fastrts'));
-halUARTPath = normalize(fullfile(sdkPath, 'source', 'hal', 'am13e230x', 'include'));
-halCfgPath = normalize(fullfile(sdkPath, 'ti_sdk_config', 'am13e230x', 'default', 'Hal_Cfg'));
-
-% ----------------------------------------------------------------
-% Single source-of-truth: all environment variable name/value pairs.
-% Both setenv (current session) and setx (batch file) are driven from
-% this one table, so they are always identical.
-% ----------------------------------------------------------------
-envVars = {
-    'MCUSDKINSTALLDIR',                 sdkPath;
-    'COM_TI_AM13E230X_SDK_INSTALL_DIR', sdkPath;
-    'TI_BUILD',                         normalize(fullfile(sdkPath, 'build', 'am13e230x', 'lib', 'Release'));
-    'MCUSDK_INCLUDE',                   normalize(fullfile(sdkPath, 'source'));
-    'CMSISCORE_INCLUDE',                normalize(fullfile(sdkPath, 'source', 'cmsis', 'Core', 'Include'));
-    'CMSISDSP_INCLUDE',                 normalize(fullfile(sdkPath, 'source', 'cmsis', 'DSP', 'Include'));
-    'DEVICE_HW_INCLUDE',                normalize(fullfile(sdkPath, 'source', 'device', 'am13e230x', 'include', 'hw'));
-    'DRIVERLIB_INCLUDE',                normalize(fullfile(sdkPath, 'source', 'driverlib', 'am13e230x'));
-    'TMU_INCLUDE',                      tmuPath;
-    'HAL_INCLUDE',                      halUARTPath;
-    'HALCFG_INCLUDE',                   halCfgPath;
-    'LINKERCMDDIR',                     linkerPath;
-    'LINKER_CMD_DIR',                   linkerPath;
-    'SYSCFG_ROOT',                      syscfgPathNorm;
-    };
-
-% Add TI ARM CLANG environment variables if provided
-if tiArmClangPathProvided
-    ccsPath = normalize(tool_install_path{1});
-    tiArmClangPath = normalize(tool_install_path{2});
-
-    tiVars = {
-        'CCSARMINSTALLDIR', tiArmClangPath;
-        'TI_TOOLS',         normalize(fullfile(tiArmClangPath, 'bin'));
-        'TI_INCLUDE',       normalize(fullfile(tiArmClangPath, 'include'));
-        'TI_LIB',           normalize(fullfile(tiArmClangPath, 'lib'));
-        };
-
-    % Add CCS root only if provided
-    if ~isempty(ccsPath) && ccsPath ~= ""
-        tiVars = [{'CCSROOT', ccsPath}; tiVars];
-    end
-
-    envVars = [envVars; tiVars];
-    disp('  - TI ARM CLANG environment variables configured');
-end
-
-% Add IAR environment variables if provided
-if iarRootPathProvided
-    iarRootPath = normalize(tool_install_path_iar{1});
-    iarArmPath = normalize(tool_install_path_iar{2});
-
-    iarVars = {
-        'IARROOT',          iarRootPath;
-        'IARARMINSTALLDIR', iarArmPath;
-        };
-    envVars = [envVars; iarVars];
-    disp('  - IAR environment variables configured');
-end
-
-% Add GCC ARM environment variables if provided
-if gccArmPathProvided
-    gccArmInstallDir = normalize(tool_install_path_gcc{1});
-
-    gccVars = {
-        'GCCARMINSTALLDIR', gccArmInstallDir;
-        };
-    envVars = [envVars; gccVars];
-    disp('  - GCC ARM environment variables configured');
-end
+if tiArmClangPathProvided, disp('  - TI ARM CLANG environment variables configured'); end
+if iarRootPathProvided,    disp('  - IAR environment variables configured'); end
+if gccArmPathProvided,     disp('  - GCC ARM environment variables configured'); end
 
 % Apply all variables to the current MATLAB session
 for i = 1 : size(envVars, 1)

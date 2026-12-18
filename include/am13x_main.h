@@ -31,21 +31,33 @@
 *
 */
 
-#ifndef AM13E230X_MAIN_H
-#define AM13E230X_MAIN_H
+#ifndef AM13X_MAIN_H
+#define AM13X_MAIN_H
 
 #include <stdint.h>
+
+/* The build adds one AM13X_SERIES_<series> define (am13x.internal.seriesInfo).
+ * Add an #elif here for each new device series. */
+#if defined(AM13X_SERIES_AM13E232X)
+#include <device/am13e232x/include/hw/soc.h>
+#include <driverlib/am13e232x/dl_common.h>
+#elif defined(AM13X_SERIES_AM13E230X)
 #include <device/am13e230x/include/hw/soc.h>
 #include <driverlib/am13e230x/dl_common.h>
+#else
+#error "No AM13x device series selected. Define AM13X_SERIES_AM13E230X or AM13X_SERIES_AM13E232X."
+#endif
 
 /* SDK includes */
 #include "device.h"
 /* SysConfig generated include */
 #include "ti_sdk_dl_config.h"
+/* HAL available in sdk 26.02 and above */
+#include "ti_sdk_hal_config.h"
 
 
 void TickConfig(float modelBaseRate, float systemClock);
 
 /*Add required includes and prototypes in the future*/
 
-#endif /* AM13E230X_MAIN_H */
+#endif /* AM13X_MAIN_H */

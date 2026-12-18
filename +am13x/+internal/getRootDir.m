@@ -1,5 +1,5 @@
 function rootDir = getRootDir()
-%GETROOTDIR Return the root directory of AM13x folder
+%GETROOTDIR Return the root directory of the AM13x folder
 %
 %  Copyright (C) 2026 Texas Instruments Incorporated
 %

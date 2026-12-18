@@ -76,7 +76,7 @@ if isempty(syscfgRoot)
 end
 
 % Get SDK path for product.json
-sdkPath = getenv('COM_TI_AM13E230X_SDK_INSTALL_DIR');
+sdkPath = am13x.internal.getSdkRoot();
 productJsonPath = '';
 if ~isempty(sdkPath)
     productJsonPath = fullfile(sdkPath, '.metadata', 'product.json');
@@ -84,6 +84,16 @@ if ~isempty(sdkPath)
         fprintf('[WARN] product.json not found: %s\n', productJsonPath);
         productJsonPath = '';
     end
+end
+
+% The registered SysConfig must be the version the SDK was validated with
+verInfo = am13x.internal.checkSysConfigVersion(syscfgRoot, sdkPath);
+if ~verInfo.ok
+    [title, body] = am13x.internal.sysConfigMessage('wrongVersion', '', ...
+        verInfo.registered, verInfo.required, verInfo.installedPath);
+    fprintf('[ERROR] %s\n', strrep(body, newline, [newline '        ']));
+    errordlg(body, title, 'modal');
+    return;
 end
 
 % Find SysConfig GUI executable

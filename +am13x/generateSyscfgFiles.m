@@ -39,12 +39,8 @@ fprintf('\n### SysConfig File Generation\n');
 % Get model name from configuration set handle
 modelName = get_param(getModel(hCS), 'Name');
 
-% Get build directory
-BuildDir = RTW.getBuildDir(modelName);
-buildDirectory = BuildDir.BuildDirectory;
-if isequal('RTW', get_param(modelName, 'ModelReferenceTargetType'))
-    buildDirectory = fullfile(BuildDir.CodeGenFolder, BuildDir.ModelRefRelativeBuildDir);
-end
+% Get build directory (same folder createProjectSpecFile gives CCS)
+buildDirectory = am13x.internal.syscfgOutputDir(modelName);
 
 fprintf('Model Name: %s\n', modelName);
 fprintf('Build Directory: %s\n', buildDirectory);
@@ -77,7 +73,7 @@ syscfgFile = codertarget.data.getParameterValue(cs, 'SysConfig.ProjectFile');
 fprintf('### Using SysConfig file: %s\n', syscfgFile);
 
 % The syscfgFile might be relative (e.g., "./config.syscfg")
-% Resolve the potentially relative path to the ansolute path before passing to SysConfig CLI
+% Resolve the potentially relative path to the absolute path before passing to SysConfig CLI
 if ~isempty(modelDir)
     try
         resolvedSyscfgFile = am13x.parameters.resolveSyscfgPath(syscfgFile, modelName);
@@ -90,26 +86,17 @@ if ~isempty(modelDir)
         fprintf('Using path as-is: %s\n', syscfgFile);
     end
 end
-% copy *.syscfg file to codegen dir
-[~, name, ext] = fileparts(syscfgFile);
-syscfgFileName = [name, ext];
-destFileName = fullfile(buildDirectory, syscfgFileName);
-if ~exist(destFileName, 'file')
-    % if not exist copy
-    copyfile(syscfgFile, destFileName);
-else
-    % if exist remove and perform fresh copy to point to latest
-    delete(destFileName);
-    copyfile(syscfgFile, destFileName);
-end
+% The .syscfg is not copied. The CCS project links to the source file
+% (createCCSproject passes it to printProjectSpec).
 
 
 fprintf('\n### Locating Tools\n');
 
 % Get required environment variables and paths
-sdkPath = getenv('COM_TI_AM13E230X_SDK_INSTALL_DIR');
+series = am13x.internal.seriesInfo(get_param(hCS, 'HardwareBoard'));
+sdkPath = getenv(series.sdkEnvVar);
 if isempty(sdkPath)
-    error('COM_TI_AM13E230X_SDK_INSTALL_DIR environment variable is not set.');
+    error('%s environment variable is not set.', series.sdkEnvVar);
 end
 fprintf('### SDK Path: %s\n', sdkPath);
 
@@ -187,10 +174,54 @@ else
     fprintf('### Generated: %s\n', expectedConfigH);
 end
 
-% Add the generated files to the build
+% Add the generated files to the build.
+% ti_sdk_dl_config.c is always present (clocks, power, DL pinmux).
+% ti_sdk_hal_config.c is generated when any /hal_drivers/* module is used;
+% it defines SYSCFG_HAL_Init() which configures HAL peripheral instances
+% (baud rate, word length, pinmux) that SYSCFG_DL_init() leaves empty.
+% Always add it when present so HAL UART blocks work without extra steps.
+% ti_sdk_sysconfig.c is the top-level wrapper; it defines SYSCFG_Init(),
+% which calls SYSCFG_DL_init() followed by SYSCFG_HAL_Init().
 fprintf('\n### Adding to Build\n');
-buildInfo.addSourceFiles('ti_sdk_dl_config.c', outputDir);
+
+% Headers: add each generated header by its full path, so the build uses
+% exactly the files generated for this model. The include folder is the
+% codegen folder only; no other folder (for example another example's
+% _syscfg_out) is searched for ti_sdk_*.h.
+% MATLAB limitation due to path: include folders are searched in list order,
+% and addIncludePaths only appends. A stale include folder that already holds
+% ti_sdk_*.h (for example another example's _syscfg_out, picked up from the
+% MATLAB path) would be searched before this model's folder and its header
+% would win. Remove those folders here; the codegen folder itself is kept.
+if ~isempty(buildInfo.Inc)
+    incPaths = {buildInfo.Inc.Paths.Value};
+    staleFolders = {};
+    for p = 1:numel(incPaths)
+        if strcmpi(fullfile(incPaths{p}), fullfile(outputDir))
+            continue;
+        end
+        if ~isempty(dir(fullfile(incPaths{p}, 'ti_sdk_*.h')))
+            staleFolders{end+1} = incPaths{p}; %#ok<AGROW>
+        end
+    end
+    if ~isempty(staleFolders)
+        fprintf('### Removing include folders with other ti_sdk headers: %s\n', strjoin(staleFolders, ', '));
+        buildInfo.removeIncludePaths(staleFolders);
+    end
+end
+
+generatedHeaders = dir(fullfile(outputDir, 'ti_sdk_*.h'));
+for k = 1:numel(generatedHeaders)
+    buildInfo.addIncludeFiles(fullfile(outputDir, generatedHeaders(k).name));
+end
 buildInfo.addIncludePaths(outputDir);
+
+% Other generated sources (ti_sdk_hal_config.c, ti_sdk_sysconfig.c, ...).
+generatedSources = dir(fullfile(outputDir, 'ti_sdk_*.c'));
+for k = 1:numel(generatedSources)
+    buildInfo.addSourceFiles(generatedSources(k).name, outputDir);
+    fprintf('### Added generated source: %s\n', fullfile(outputDir, generatedSources(k).name));
+end
 
 fprintf('### SysConfig files added to build successfully.\n');
 fprintf('### SysConfig Generation Complete\n\n');

@@ -9,7 +9,7 @@
 .S7 { margin: 2px 10px 2px 4px; padding: 0px; line-height: 21px; min-height: 0px; white-space: break-spaces; color: rgb(33, 33, 33); font-family: Helvetica, Arial, sans-serif, Helvetica, Arial, sans-serif; font-style: normal; font-size: 14px; font-weight: 400; text-align: left;  }
 .S8 { margin: 10px 10px 5px 4px; padding: 0px; line-height: 18px; min-height: 0px; white-space: pre-wrap; color: rgb(33, 33, 33); font-family: Helvetica, Arial, sans-serif, Helvetica, Arial, sans-serif; font-style: normal; font-size: 15px; font-weight: 700; text-align: left;  }
 .S9 { margin: 10px 0px 20px; padding-left: 0px; font-family: Helvetica, Arial, sans-serif, Helvetica, Arial, sans-serif; font-size: 14px;  }
-.S10 { margin-left: 56px; line-height: 21px; min-height: 0px; text-align: left; white-space: pre-wrap;  }</style></head><body><div class = rtcContent><h1  class = 'S0'><span style=' font-weight: bold;'>Embedded Coder Support Package for Texas Instruments AM13x</span></h1><div  class = 'S1'><a href = "../chapter_1_introduction/introduction_am13x.html"><span>Back to main page</span></a></div><h2  class = 'S2'><span>Getting Started</span></h2><h3  class = 'S3'><span>Requirements:</span></h3><table  class = 'S4'><col style="width: 6px;" /><col/><col style="width: 171px;" /><col style="width: 464px;" /><tr  class = 'S5'><td  class = 'S6'><div  class = 'S7'><span></span></div></td><td  class = 'S6'><div  class = 'S7'><span>Name</span></div></td><td  class = 'S6'><div  class = 'S7'><span>Version</span></div></td><td  class = 'S6'><div  class = 'S7'><span>Download Links</span></div></td></tr><tr  class = 'S5'><td  class = 'S6'><div  class = 'S7'><span>1</span></div></td><td  class = 'S6'><div  class = 'S7'><span>Code Composer Studio</span></div></td><td  class = 'S6'><div  class = 'S7'><span>21.0.0</span></div></td><td  class = 'S6'><div  class = 'S7'><a href = "https://www.ti.com/tool/download/CCSTUDIO/21.0.0"><span>CCSTUDIO IDE, configuration, compiler or debugger | TI.com</span></a></div></td></tr><tr  class = 'S5'><td  class = 'S6'><div  class = 'S7'><span>2</span></div></td><td  class = 'S6'><div  class = 'S7'><span>TI-ARM-CLANG compiler</span></div></td><td  class = 'S6'><div  class = 'S7'><span>v5.1.1.LTS</span></div></td><td  class = 'S6'><div  class = 'S7'><span>use from CCS, e.g.: ccs2100\ccs\tools\compiler\ti-cgt-armllvm_5.1.1.LTS</span></div></td></tr><tr  class = 'S5'><td  class = 'S6'><div  class = 'S7'><span>3</span></div></td><td  class = 'S6'><div  class = 'S7'><span>ARM GNU Compiler Collection</span></div></td><td  class = 'S6'><div  class = 'S7'><span>15.2.rel1</span></div></td><td  class = 'S6'><div  class = 'S7'><a href = "https://developer.arm.com/-/media/Files/downloads/gnu/15.2.rel1/binrel/arm-gnu-toolchain-15.2.rel1-mingw-w64-x86_64-arm-none-eabi.zip"><span>ARM GNU 15.2.rel1</span></a></div><div  class = 'S7'><span></span></div></td></tr><tr  class = 'S5'><td  class = 'S6'><div  class = 'S7'><span>4</span></div></td><td  class = 'S6'><div  class = 'S7'><span>IAR Embedded WorkBench for Arm</span></div></td><td  class = 'S6'><div  class = 'S7'><span>9.70.1</span></div></td><td  class = 'S6'><div  class = 'S7'><a href = "https://updates.iar.com/?product=EWARM"><span>IAR</span></a></div><div  class = 'S7'><a href = "https://netstorage.iar.com/FileStore/STANDARD/001/004/200/ti_patch_AM13E230x_2_20260304.zip"><span>Patch</span></a><span> if EWARM v9.70 or lower</span></div><div  class = 'S7'><span></span></div></td></tr><tr  class = 'S5'><td  class = 'S6'><div  class = 'S7'><span>5</span></div></td><td  class = 'S6'><div  class = 'S7'><span>AM13E2X-SDK — SDK for AM13E2x Devices</span></div></td><td  class = 'S6'><div  class = 'S7'><span>26_01_00</span></div></td><td  class = 'S6'><div  class = 'S7'><a href = "https://dr-download.ti.com/software-development/software-development-kit-sdk/MD-RnlgGIB5Yq/26.01.00.03.STS/am13e230x_sdk_26_01_00_03_STS-windows-x64-installer.exe"><span>AM13E2X-SDK Software development kit (SDK) | TI.com</span></a></div></td></tr><tr  class = 'S5'><td  class = 'S6'><div  class = 'S7'><span>6</span></div></td><td  class = 'S6'><div  class = 'S7'><span>TI System Configuration Tool</span></div></td><td  class = 'S6'><div  class = 'S7'><span>1.28.0</span></div></td><td  class = 'S6'><div  class = 'S7'><a href = "https://www.ti.com/tool/download/SYSCONFIG/1.28.0.4712"><span>SYSCONFIG IDE, configuration, compiler or debugger | TI.com</span></a></div></td></tr><tr  class = 'S5'><td  class = 'S6'><div  class = 'S7'><span>7</span></div></td><td  class = 'S6'><div  class = 'S7'><span>MATLAB</span></div></td><td  class = 'S6'><div  class = 'S7'><span>R2024b or higher</span></div></td><td  class = 'S6'><div  class = 'S7'><a href = "https://www.mathworks.com/downloads"><span>https://www.mathworks.com/downloads</span></a><span> (requires sign-in) </span></div></td></tr><tr  class = 'S5'><td  class = 'S6'><div  class = 'S7'><span>8</span></div></td><td  class = 'S6'><div  class = 'S7'><span>MinGW-w64</span></div></td><td  class = 'S6'><div  class = 'S7'><span>8.1 or higher for MATLAB R2025b</span></div><div  class = 'S7'><span>14.2 or higher for MATLAB R2026a</span></div></td><td  class = 'S6'><div  class = 'S7'><a href = "https://in.mathworks.com/matlabcentral/fileexchange/52848-matlab-support-for-mingw-w64-c-c-fortran-compiler"><span>MATLAB Support for MinGW-w64 C/C++/Fortran Compiler - File Exchange - MATLAB Central</span></a></div><div  class = 'S7'><span></span></div><div  class = 'S7'><span></span></div></td></tr></table><div  class = 'S1'><span>Note: SysConfig/Syscfg will be used as an alias for TI System Configuration Tool in documentation</span></div><h3  class = 'S3'><span>Installation:</span></h3><h4  class = 'S8'><span>Download and install the pre-requisites:</span></h4><div  class = 'S1'><span></span></div><h3  class = 'S3'><span>Code Composer Studio - Download and install CCS 21.0.0</span></h3><ul  class = 'S9'><li  class = 'S10'><span>Obtain CCS_21.0.0.00014_win.zip from </span><a href = "https://www.ti.com/tool/download/CCSTUDIO/21.0.0"><span>https://www.ti.com/tool/download/CCSTUDIO</span></a><span> </span></li><li  class = 'S10'><span>Extract the zip and run the executable ccs_setup_21.0.0.00014.exe</span></li><li  class = 'S10'><span>Use Installation Directory as C:\ti\ccs2100</span></li><li  class = 'S10'><span>in Select Components, Choose, 'AM13x Arm-based microcontrollers'</span></li><li  class = 'S10'><span>Wait for completion of the installation (approx. 10 mins) and click 'Finish'</span></li></ul><h3  class = 'S3'><span>AM13E2X SDK - Download and install the version mentioned above</span></h3><ul  class = 'S9'><li  class = 'S10'><span>Obtain am13e230x_sdk_26_01_00_03_STS-windows-x64-installer.exe from </span><a href = "https://dr-download.ti.com/software-development/software-development-kit-sdk/MD-RnlgGIB5Yq/26.01.00.03.STS/am13e230x_sdk_26_01_00_03_STS-windows-x64-installer.exe"><span>AM13E2X-SDK Software development kit (SDK) | TI.com</span></a></li><li  class = 'S10'><span>Run the executable</span></li><li  class = 'S10'><span>Use Installation Directory as C:\ti</span></li><li  class = 'S10'><span>Wait for completion of the installation (approx. 5 mins) and click 'Finish'</span></li></ul><h3  class = 'S3'><span>TI System Configuration Tool</span></h3><ul  class = 'S9'><li  class = 'S10'><span>Obtain sysconfig-1.28.0_4712-setup.exe from from </span><a href = "https://www.ti.com/tool/download/SYSCONFIG/1.28.0.4712"><span>SYSCONFIG IDE, configuration, compiler or debugger | TI.com</span></a></li><li  class = 'S10'><span>Run the executable</span></li><li  class = 'S10'><span>Use Installation Directory as C:\ti</span></li><li  class = 'S10'><span>Wait for completion of the installation and click 'Finish'</span></li></ul><h3  class = 'S3'><span>MATLAB/Simulink </span></h3><ul  class = 'S9'><li  class = 'S10'><span>Download and install R2024b MATLAB or higher &amp; Simulink with the following products: MATLAB Coder, Simulink Coder, Embedded Coder</span></li><li  class = 'S10'><span>Motor Control Blockset for using motor control example</span></li><li  class = 'S10'><span>Simscape, Simscape Electrical for high fidelity simulation</span></li><li  class = 'S10'><span>MinGW is an important compiler used as MEX compiler by many MATLAB workflows and also for make utility.</span></li></ul><h3  class = 'S3'><span>MinGW-w64 Compiler</span></h3><div  class = 'S1'><span>MinGW is an important compiler used as MEX compiler by many MATLAB workflows and also for the make utility.</span></div><div  class = 'S1'><span>To install the MinGW-w64 compiler:</span></div><ul  class = 'S9'><li  class = 'S10'><span>On the MATLAB Home tab, in the Environment section, click </span><span>Add-Ons</span></li><li  class = 'S10'><span>In the Add-Ons Explorer, search for</span><span> </span><span>MinGW</span></li><li  class = 'S10'><span>Select</span><span> </span><span>MATLAB Support for MinGW-w64 C/C++/Fortran Compiler</span><span> </span><span>and install</span></li></ul><div  class = 'S1'><span>Important: MinGW Installation Folder Cannot Contain Spaces</span></div><div  class = 'S1'><span>Do not install MinGW in a location with spaces in the path name.</span></div><ul  class = 'S9'><li  class = 'S10'><span>Incorrect:</span><span> </span><span style=' font-family: monospace;'>C:\Program Files\mingw-64</span></li><li  class = 'S10'><span>Correct:</span><span> </span><span style=' font-family: monospace;'>C:\mingw-64</span></li></ul><div  class = 'S1'><span>Installing MinGW in a path with spaces will cause build errors and prevent proper compilation of MEX files and generated code.</span></div><div  class = 'S1'><a href = "../chapter_1_introduction/introduction_am13x.html"><span>Back to main page</span></a></div>
+.S10 { margin-left: 56px; line-height: 21px; min-height: 0px; text-align: left; white-space: pre-wrap;  }</style></head><body><div class = rtcContent><h1  class = 'S0'><span style=' font-weight: bold;'>Embedded Coder Support Package for Texas Instruments AM13x</span></h1><div  class = 'S1'><a href = "../chapter_1_introduction/introduction_am13x.html"><span>Back to main page</span></a></div><h2  class = 'S2'><span>Getting Started</span></h2><h3  class = 'S3'><span>Requirements:</span></h3><table  class = 'S4'><col style="width: 6px;" /><col/><col style="width: 171px;" /><col style="width: 464px;" /><tr  class = 'S5'><td  class = 'S6'><div  class = 'S7'><span></span></div></td><td  class = 'S6'><div  class = 'S7'><span>Name</span></div></td><td  class = 'S6'><div  class = 'S7'><span>Version</span></div></td><td  class = 'S6'><div  class = 'S7'><span>Download Links</span></div></td></tr><tr  class = 'S5'><td  class = 'S6'><div  class = 'S7'><span>1</span></div></td><td  class = 'S6'><div  class = 'S7'><span>Code Composer Studio</span></div></td><td  class = 'S6'><div  class = 'S7'><span>21.1.0</span></div></td><td  class = 'S6'><div  class = 'S7'><a href = "https://dr-download.ti.com/software-development/ide-configuration-compiler-or-debugger/MD-J1VdearkvK/21.1.0/CCS_21.1.0.00012_win.zip"><span>CCSTUDIO IDE, configuration, compiler or debugger | TI.com</span></a></div></td></tr><tr  class = 'S5'><td  class = 'S6'><div  class = 'S7'><span>2</span></div></td><td  class = 'S6'><div  class = 'S7'><span>TI-ARM-CLANG compiler</span></div></td><td  class = 'S6'><div  class = 'S7'><span>v5.1.1.LTS</span></div></td><td  class = 'S6'><div  class = 'S7'><span>use from CCS, e.g.: ccs2110\ccs\tools\compiler\ti-cgt-armllvm_5.1.1.LTS</span></div></td></tr><tr  class = 'S5'><td  class = 'S6'><div  class = 'S7'><span>3</span></div></td><td  class = 'S6'><div  class = 'S7'><span>ARM GNU Compiler Collection</span></div></td><td  class = 'S6'><div  class = 'S7'><span>15.2.rel1</span></div></td><td  class = 'S6'><div  class = 'S7'><a href = "https://developer.arm.com/-/media/Files/downloads/gnu/15.2.rel1/binrel/arm-gnu-toolchain-15.2.rel1-mingw-w64-x86_64-arm-none-eabi.zip"><span>ARM GNU 15.2.rel1</span></a></div><div  class = 'S7'><span></span></div></td></tr><tr  class = 'S5'><td  class = 'S6'><div  class = 'S7'><span>4</span></div></td><td  class = 'S6'><div  class = 'S7'><span>IAR Embedded Workbench for Arm</span></div></td><td  class = 'S6'><div  class = 'S7'><span>9.70.1</span></div></td><td  class = 'S6'><div  class = 'S7'><a href = "https://updates.iar.com/?product=EWARM"><span>IAR</span></a></div><div  class = 'S7'><a href = "https://netstorage.iar.com/FileStore/STANDARD/001/004/200/ti_patch_AM13E230x_2_20260304.zip"><span>Patch</span></a><span> if EWARM v9.70 or lower</span></div><div  class = 'S7'><span></span></div></td></tr><tr  class = 'S5'><td  class = 'S6'><div  class = 'S7'><span>5</span></div></td><td  class = 'S6'><div  class = 'S7'><span>AM13E2X-SDK - SDK for AM13E2x Devices</span></div></td><td  class = 'S6'><div  class = 'S7'><span>26_02_00</span></div></td><td  class = 'S6'><div  class = 'S7'><a href = "https://dr-download.ti.com/software-development/software-development-kit-sdk/MD-RnlgGIB5Yq/26.02.00.06.STS/am13e2x_sdk_26_02_00_06_STS-windows-x64-installer.exe"><span>SDK 26.02.00</span></a></div></td></tr><tr  class = 'S5'><td  class = 'S6'><div  class = 'S7'><span>6</span></div></td><td  class = 'S6'><div  class = 'S7'><span>TI System Configuration Tool</span></div></td><td  class = 'S6'><div  class = 'S7'><span>1.29.1</span></div></td><td  class = 'S6'><div  class = 'S7'><a href = "https://dr-download.ti.com/software-development/ide-configuration-compiler-or-debugger/MD-nsUM6f7Vvb/1.29.1.4896/sysconfig-1.29.1_4896-setup.exe"><span>SYSCONFIG IDE, configuration, compiler or debugger | TI.com</span></a></div></td></tr><tr  class = 'S5'><td  class = 'S6'><div  class = 'S7'><span>7</span></div></td><td  class = 'S6'><div  class = 'S7'><span>MATLAB</span></div></td><td  class = 'S6'><div  class = 'S7'><span>R2024b to R2026b</span></div></td><td  class = 'S6'><div  class = 'S7'><a href = "https://www.mathworks.com/downloads"><span>https://www.mathworks.com/downloads</span></a><span> (requires sign-in) </span></div></td></tr><tr  class = 'S5'><td  class = 'S6'><div  class = 'S7'><span>8</span></div></td><td  class = 'S6'><div  class = 'S7'><span>MinGW-w64</span></div></td><td  class = 'S6'><div  class = 'S7'><span>8.1 or higher for MATLAB R2025b</span></div><div  class = 'S7'><span>14.2 or higher for MATLAB R2026a</span></div></td><td  class = 'S6'><div  class = 'S7'><a href = "https://in.mathworks.com/matlabcentral/fileexchange/52848-matlab-support-for-mingw-w64-c-c-fortran-compiler"><span>MATLAB Support for MinGW-w64 C/C++/Fortran Compiler - File Exchange - MATLAB Central</span></a></div><div  class = 'S7'><span></span></div><div  class = 'S7'><span></span></div></td></tr></table><div  class = 'S1'><span>Note: SysConfig/Syscfg will be used as an alias for TI System Configuration Tool in documentation</span></div><div  class = 'S1'><span>Note: AM13E230x supports the TI ARM Clang, IAR and GCC toolchains. AM13E232x supports TI ARM Clang only, so IAR and GCC are not needed for it. AM13E232x needs SDK 26.02.00 or later.</span></div><h3  class = 'S3'><span>Installation:</span></h3><h4  class = 'S8'><span>Download and install the pre-requisites:</span></h4><div  class = 'S1'><span></span></div><h3  class = 'S3'><span>Code Composer Studio - Download and install CCS 21.1.0</span></h3><ul  class = 'S9'><li  class = 'S10'><span>Obtain CCS_21.1.0.00012_win.zip from </span><a href = "https://dr-download.ti.com/software-development/ide-configuration-compiler-or-debugger/MD-J1VdearkvK/21.1.0/CCS_21.1.0.00012_win.zip"><span>https://www.ti.com/tool/download/CCSTUDIO</span></a><span> </span></li><li  class = 'S10'><span>Extract the zip and run the CCS setup executable</span></li><li  class = 'S10'><span>Use Installation Directory as C:\ti\ccs2110</span></li><li  class = 'S10'><span>in Select Components, Choose, 'AM13x Arm-based microcontrollers'</span></li><li  class = 'S10'><span>Wait for completion of the installation (approx. 10 mins) and click 'Finish'</span></li></ul><h3  class = 'S3'><span>AM13E2X SDK - Download and install the version mentioned above</span></h3><ul  class = 'S9'><li  class = 'S10'><span>Obtain the AM13E2X SDK 26.02.00.06 installer from </span><span>https://dr-download.ti.com/software-development/software-development-kit-sdk/MD-RnlgGIB5Yq/26.02.00.06.STS/am13e2x_sdk_26_02_00_06_STS-windows-x64-installer.exe</span></li><li  class = 'S10'><span>Run the executable</span></li><li  class = 'S10'><span>Use Installation Directory as C:\ti</span></li><li  class = 'S10'><span>Wait for completion of the installation (approx. 5 mins) and click 'Finish'</span></li></ul><h3  class = 'S3'><span>TI System Configuration Tool</span></h3><ul  class = 'S9'><li  class = 'S10'><span>Obtain sysconfig-1.29.1_4896-setup.exe from </span><a href = "https://dr-download.ti.com/software-development/ide-configuration-compiler-or-debugger/MD-nsUM6f7Vvb/1.29.1.4896/sysconfig-1.29.1_4896-setup.exe"><span>SYSCONFIG IDE, configuration, compiler or debugger | TI.com</span></a></li><li  class = 'S10'><span>Run the executable</span></li><li  class = 'S10'><span>Use Installation Directory as C:\ti</span></li><li  class = 'S10'><span>Wait for completion of the installation and click 'Finish'</span></li></ul><h3  class = 'S3'><span>MATLAB/Simulink </span></h3><ul  class = 'S9'><li  class = 'S10'><span>Download and install MATLAB R2024b to R2026b &amp; Simulink with the following products: MATLAB Coder, Simulink Coder, Embedded Coder</span></li><li  class = 'S10'><span>Motor Control Blockset for using motor control example</span></li><li  class = 'S10'><span>Simscape, Simscape Electrical for high fidelity simulation</span></li><li  class = 'S10'><span>MinGW is an important compiler used as MEX compiler by many MATLAB workflows and also for make utility.</span></li></ul><h3  class = 'S3'><span>MinGW-w64 Compiler</span></h3><div  class = 'S1'><span>MinGW is an important compiler used as MEX compiler by many MATLAB workflows and also for the make utility.</span></div><div  class = 'S1'><span>To install the MinGW-w64 compiler:</span></div><ul  class = 'S9'><li  class = 'S10'><span>On the MATLAB Home tab, in the Environment section, click </span><span>Add-Ons</span></li><li  class = 'S10'><span>In the Add-Ons Explorer, search for</span><span> </span><span>MinGW</span></li><li  class = 'S10'><span>Select</span><span> </span><span>MATLAB Support for MinGW-w64 C/C++/Fortran Compiler</span><span> </span><span>and install</span></li></ul><div  class = 'S1'><span>Important: MinGW Installation Folder Cannot Contain Spaces</span></div><div  class = 'S1'><span>Do not install MinGW in a location with spaces in the path name.</span></div><ul  class = 'S9'><li  class = 'S10'><span>Incorrect:</span><span> </span><span style=' font-family: monospace;'>C:\Program Files\mingw-64</span></li><li  class = 'S10'><span>Correct:</span><span> </span><span style=' font-family: monospace;'>C:\mingw-64</span></li></ul><div  class = 'S1'><span>Installing MinGW in a path with spaces will cause build errors and prevent proper compilation of MEX files and generated code.</span></div><div  class = 'S1'><a href = "../chapter_1_introduction/introduction_am13x.html"><span>Back to main page</span></a></div>
 <br>
 <!-- 
 ##### SOURCE BEGIN #####
@@ -30,10 +30,10 @@
 %% 
 % Code Composer Studio
 %% 
-% 21.0.0
+% 21.1.0
 %% 
-% <https://www.ti.com/tool/download/CCSTUDIO/21.0.0 CCSTUDIO IDE, configuration, 
-% compiler or debugger | TI.com>
+% <https://dr-download.ti.com/software-development/ide-configuration-compiler-or-debugger/MD-J1VdearkvK/21.1.0/CCS_21.1.0.00012_win.zip 
+% CCSTUDIO IDE, configuration, compiler or debugger | TI.com>
 %% 
 % 2
 %% 
@@ -41,7 +41,7 @@
 %% 
 % v5.1.1.LTS
 %% 
-% use from CCS, e.g.: ccs2100\ccs\tools\compiler\ti-cgt-armllvm_5.1.1.LTS
+% use from CCS, e.g.: ccs2110\ccs\tools\compiler\ti-cgt-armllvm_5.1.1.LTS
 %% 
 % 3
 %% 
@@ -56,7 +56,7 @@
 %% 
 % 4
 %% 
-% IAR Embedded WorkBench for Arm
+% IAR Embedded Workbench for Arm
 %% 
 % 9.70.1
 %% 
@@ -69,27 +69,27 @@
 %% 
 % 5
 %% 
-% AM13E2X-SDK — SDK for AM13E2x Devices
+% AM13E2X-SDK - SDK for AM13E2x Devices
 %% 
-% 26_01_00
+% 26_02_00
 %% 
-% <https://dr-download.ti.com/software-development/software-development-kit-sdk/MD-RnlgGIB5Yq/26.01.00.03.STS/am13e230x_sdk_26_01_00_03_STS-windows-x64-installer.exe 
-% AM13E2X-SDK Software development kit (SDK) | TI.com>
+% <https://dr-download.ti.com/software-development/software-development-kit-sdk/MD-RnlgGIB5Yq/26.02.00.06.STS/am13e2x_sdk_26_02_00_06_STS-windows-x64-installer.exe 
+% SDK 26.02.00>
 %% 
 % 6
 %% 
 % TI System Configuration Tool
 %% 
-% 1.28.0
+% 1.29.1
 %% 
-% <https://www.ti.com/tool/download/SYSCONFIG/1.28.0.4712 SYSCONFIG IDE, configuration, 
-% compiler or debugger | TI.com>
+% <https://dr-download.ti.com/software-development/ide-configuration-compiler-or-debugger/MD-nsUM6f7Vvb/1.29.1.4896/sysconfig-1.29.1_4896-setup.exe 
+% SYSCONFIG IDE, configuration, compiler or debugger | TI.com>
 %% 
 % 7
 %% 
 % MATLAB
 %% 
-% R2024b or higher
+% R2024b to R2026b
 %% 
 % <https://www.mathworks.com/downloads https://www.mathworks.com/downloads> 
 % (requires sign-in) 
@@ -112,34 +112,37 @@
 %% 
 % Note: SysConfig/Syscfg will be used as an alias for TI System Configuration 
 % Tool in documentation
+% 
+% Note: AM13E230x supports the TI ARM Clang, IAR and GCC toolchains. AM13E232x 
+% supports TI ARM Clang only, so IAR and GCC are not needed for it. AM13E232x 
+% needs SDK 26.02.00 or later.
 % Installation:
 % Download and install the pre-requisites:
 % 
-% Code Composer Studio - Download and install CCS 21.0.0
+% Code Composer Studio - Download and install CCS 21.1.0
 %% 
-% * Obtain CCS_21.0.0.00014_win.zip from <https://www.ti.com/tool/download/CCSTUDIO/21.0.0 
+% * Obtain CCS_21.1.0.00012_win.zip from <https://dr-download.ti.com/software-development/ide-configuration-compiler-or-debugger/MD-J1VdearkvK/21.1.0/CCS_21.1.0.00012_win.zip 
 % https://www.ti.com/tool/download/CCSTUDIO> 
-% * Extract the zip and run the executable ccs_setup_21.0.0.00014.exe
-% * Use Installation Directory as C:\ti\ccs2100
+% * Extract the zip and run the CCS setup executable
+% * Use Installation Directory as C:\ti\ccs2110
 % * in Select Components, Choose, 'AM13x Arm-based microcontrollers'
 % * Wait for completion of the installation (approx. 10 mins) and click 'Finish'
 % AM13E2X SDK - Download and install the version mentioned above
 %% 
-% * Obtain am13e230x_sdk_26_01_00_03_STS-windows-x64-installer.exe from <https://dr-download.ti.com/software-development/software-development-kit-sdk/MD-RnlgGIB5Yq/26.01.00.03.STS/am13e230x_sdk_26_01_00_03_STS-windows-x64-installer.exe 
-% AM13E2X-SDK Software development kit (SDK) | TI.com>
+% * Obtain the AM13E2X SDK 26.02.00.06 installer from https://dr-download.ti.com/software-development/software-development-kit-sdk/MD-RnlgGIB5Yq/26.02.00.06.STS/am13e2x_sdk_26_02_00_06_STS-windows-x64-installer.exe
 % * Run the executable
 % * Use Installation Directory as C:\ti
 % * Wait for completion of the installation (approx. 5 mins) and click 'Finish'
 % TI System Configuration Tool
 %% 
-% * Obtain sysconfig-1.28.0_4712-setup.exe from from <https://www.ti.com/tool/download/SYSCONFIG/1.28.0.4712 
+% * Obtain sysconfig-1.29.1_4896-setup.exe from <https://dr-download.ti.com/software-development/ide-configuration-compiler-or-debugger/MD-nsUM6f7Vvb/1.29.1.4896/sysconfig-1.29.1_4896-setup.exe 
 % SYSCONFIG IDE, configuration, compiler or debugger | TI.com>
 % * Run the executable
 % * Use Installation Directory as C:\ti
 % * Wait for completion of the installation and click 'Finish'
 % MATLAB/Simulink 
 %% 
-% * Download and install R2024b MATLAB or higher & Simulink with the following 
+% * Download and install MATLAB R2024b to R2026b & Simulink with the following 
 % products: MATLAB Coder, Simulink Coder, Embedded Coder
 % * Motor Control Blockset for using motor control example
 % * Simscape, Simscape Electrical for high fidelity simulation
